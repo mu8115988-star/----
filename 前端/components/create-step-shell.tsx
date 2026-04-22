@@ -1,0 +1,122 @@
+"use client"
+
+import { useEffect, useMemo, useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import type { CreateStep, Draft } from "@/lib/draft"
+import { canEnterStep, clearDraft, loadDraft } from "@/lib/draft"
+
+type Props = {
+  step: CreateStep
+  title: string
+  children: React.ReactNode
+  prevHref?: string
+  nextHref?: string
+  nextGuard?: (draft: Draft) => { ok: boolean; missing?: string }
+}
+
+export function CreateStepShell({ step, title, children, prevHref, nextHref, nextGuard }: Props) {
+  const router = useRouter()
+  const [draft, setDraft] = useState<Draft | null>(null)
+
+  useEffect(() => {
+    setDraft(loadDraft())
+  }, [])
+
+  const selfGuard = useMemo(() => {
+    if (!draft) return { ok: true as const }
+    return canEnterStep(step, draft)
+  }, [draft, step])
+
+  useEffect(() => {
+    if (!draft) return
+    if (selfGuard.ok) return
+    const mapping: Record<CreateStep, string> = {
+      upload: "/create/upload",
+      "base-colors": "/create/upload",
+      intent: "/create/base-colors",
+      results: "/create/intent",
+    }
+    router.replace(mapping[step])
+  }, [draft, router, selfGuard.ok, step])
+
+  const nextStatus = useMemo(() => {
+    if (!draft || !nextGuard) return { ok: true as const }
+    return nextGuard(draft)
+  }, [draft, nextGuard])
+
+  return (
+    <main className="mx-auto max-w-3xl px-6 py-10 md:px-12">
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div>
+          <p className="text-xs uppercase tracking-[0.25em] text-primary/60">create</p>
+          <h1 className="mt-2 font-display text-3xl text-primary">{title}</h1>
+          <p className="mt-2 text-sm text-primary/60">
+            这是第 1 步的“路由 + 守门 + 草稿”骨架，用于验证流程不丢数据。后续步骤会替换为真实上传/取色/生成。
+          </p>
+        </div>
+        <Link href="/history" className="text-sm underline text-primary/70 hover:text-primary">
+          历史记录
+        </Link>
+      </div>
+
+      {!selfGuard.ok && (
+        <div className="mb-6 rounded-xl border border-primary/20 bg-secondary/40 p-4 text-sm text-primary/70">
+          {selfGuard.missing ?? "缺少必要信息，正在带你回到前一步…"}
+        </div>
+      )}
+
+      <section className="rounded-2xl border-2 border-primary bg-card p-6 shadow-[4px_4px_0_0_var(--primary)]">
+        {children}
+      </section>
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          {prevHref ? (
+            <Link
+              href={prevHref}
+              className="rounded-full border-2 border-primary bg-card px-5 py-2 text-sm font-semibold text-primary shadow-[3px_3px_0_0_var(--primary)]"
+            >
+              上一步
+            </Link>
+          ) : (
+            <span className="text-sm text-primary/40">已是第一步</span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              clearDraft()
+              setDraft(loadDraft())
+              router.replace("/create/upload")
+            }}
+            className="rounded-full border-2 border-primary bg-card px-5 py-2 text-sm font-semibold text-primary/70 shadow-[3px_3px_0_0_var(--primary)] hover:text-primary"
+          >
+            全部重置
+          </button>
+
+          {nextHref ? (
+            <button
+              type="button"
+              onClick={() => router.push(nextHref)}
+              disabled={!nextStatus.ok}
+              className="rounded-full border-2 border-primary bg-primary px-5 py-2 text-sm font-semibold text-card shadow-[3px_3px_0_0_var(--primary)] disabled:opacity-40"
+              title={nextStatus.ok ? "" : nextStatus.missing}
+            >
+              下一步
+            </button>
+          ) : (
+            <span className="text-sm text-primary/40">已是最后一步</span>
+          )}
+        </div>
+      </div>
+
+      {!nextStatus.ok && (
+        <p className="mt-3 text-sm text-primary/60">下一步不可用：{nextStatus.missing}</p>
+      )}
+    </main>
+  )
+}
+
