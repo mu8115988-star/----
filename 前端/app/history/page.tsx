@@ -12,7 +12,7 @@ export default function HistoryPage() {
     const summary = [
       d.photoBlobUrl ? "有图片" : "无图片",
       d.confirmedBaseColors.length ? `底色${d.confirmedBaseColors.length}个` : "无底色",
-      d.intentText ? "有文字" : d.intentMoodTag ? "有标签" : "无意愿",
+      d.intentText ? "有文字" : d.intentMoodTags?.length ? "有标签" : "无意愿",
       d.lastResults ? "有结果" : "无结果",
     ].join(" · ")
     setDraftSummary(summary)

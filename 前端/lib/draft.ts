@@ -7,7 +7,7 @@ export type Draft = {
   photoBlobUrl: string | null
   confirmedBaseColors: BaseColor[]
   intentText: string
-  intentMoodTag: string | null
+  intentMoodTags: string[]
   lastResults: unknown | null
   updatedAt: number
 }
@@ -18,10 +18,12 @@ const EMPTY_DRAFT: Draft = {
   photoBlobUrl: null,
   confirmedBaseColors: [],
   intentText: "",
-  intentMoodTag: null,
+  intentMoodTags: [],
   lastResults: null,
   updatedAt: Date.now(),
 }
+
+const DRAFT_UPDATED_EVENT = "refresh-box:draft-updated"
 
 export function loadDraft(): Draft {
   if (typeof window === "undefined") return EMPTY_DRAFT
@@ -34,6 +36,9 @@ export function loadDraft(): Draft {
       ...parsed,
       confirmedBaseColors: Array.isArray(parsed.confirmedBaseColors)
         ? (parsed.confirmedBaseColors as BaseColor[])
+        : [],
+      intentMoodTags: Array.isArray((parsed as any).intentMoodTags)
+        ? ((parsed as any).intentMoodTags as string[])
         : [],
       updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : Date.now(),
     }
@@ -56,11 +61,15 @@ export function saveDraft(next: Draft) {
 export function patchDraft(patch: Partial<Draft>) {
   const current = loadDraft()
   saveDraft({ ...current, ...patch })
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(DRAFT_UPDATED_EVENT))
+  }
 }
 
 export function clearDraft() {
   if (typeof window === "undefined") return
   window.localStorage.removeItem(STORAGE_KEY)
+  window.dispatchEvent(new CustomEvent(DRAFT_UPDATED_EVENT))
 }
 
 export type CreateStep = "upload" | "base-colors" | "intent" | "results"
@@ -81,8 +90,20 @@ export function canEnterStep(step: CreateStep, draft: Draft): { ok: boolean; mis
   if (!draft.photoBlobUrl) return { ok: false, missing: "还没有图片。请先完成上传步骤。" }
   if (!draft.confirmedBaseColors?.length)
     return { ok: false, missing: "还没有确认环境底色。请先完成底色校正步骤。" }
-  if (!draft.intentText && !draft.intentMoodTag)
+  if (!draft.intentText && (!draft.intentMoodTags || draft.intentMoodTags.length === 0))
     return { ok: false, missing: "还没有意愿输入。请先完成意愿输入步骤。" }
   return { ok: true }
+}
+
+export function subscribeDraftUpdated(handler: () => void) {
+  if (typeof window === "undefined") return () => {}
+  const fn = () => handler()
+  window.addEventListener(DRAFT_UPDATED_EVENT, fn)
+  // 同时监听其他 tab 写入同一个 localStorage key 的情况
+  window.addEventListener("storage", fn)
+  return () => {
+    window.removeEventListener(DRAFT_UPDATED_EVENT, fn)
+    window.removeEventListener("storage", fn)
+  }
 }
 

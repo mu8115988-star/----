@@ -10,19 +10,27 @@ const MOODS = [
   { id: "retro", label: "复古" },
   { id: "lively", label: "活泼" },
   { id: "quiet", label: "静谧" },
+  { id: "cozy", label: "温柔" },
+  { id: "clean", label: "清爽" },
+  { id: "warm", label: "暖调" },
+  { id: "cool", label: "冷调" },
+  { id: "natural", label: "自然" },
+  { id: "zen", label: "禅意" },
+  { id: "playful", label: "俏皮" },
+  { id: "vintage", label: "旧物感" },
 ] as const
 
 export default function IntentStepPage() {
   const [text, setText] = useState("")
-  const [mood, setMood] = useState<string | null>(null)
+  const [moods, setMoods] = useState<string[]>([])
 
   useEffect(() => {
     const d = loadDraft()
     setText(d.intentText ?? "")
-    setMood(d.intentMoodTag ?? null)
+    setMoods(d.intentMoodTags ?? [])
   }, [])
 
-  const canNext = useMemo(() => text.trim().length > 0 || Boolean(mood), [mood, text])
+  const canNext = useMemo(() => text.trim().length > 0 || moods.length > 0, [moods.length, text])
 
   return (
     <CreateStepShell
@@ -32,7 +40,7 @@ export default function IntentStepPage() {
       nextHref="/create/results"
       nextGuard={() => ({
         ok: canNext,
-        missing: "请写一句话或选择一个标签（第 4 步会接入真实生成）。",
+        missing: "请写一句话或选择至少 1 个标签。",
       })}
     >
       <div className="space-y-4">
@@ -55,18 +63,18 @@ export default function IntentStepPage() {
         <div className="text-xs text-primary/60">{text.length} / 140</div>
 
         <div>
-          <div className="mb-2 text-sm font-semibold text-primary">或者选一个标签</div>
+          <div className="mb-2 text-sm font-semibold text-primary">或者选标签（可多选）</div>
           <div className="flex flex-wrap gap-2">
             {MOODS.map((m) => {
-              const active = mood === m.id
+              const active = moods.includes(m.id)
               return (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => {
-                    const next = active ? null : m.id
-                    setMood(next)
-                    patchDraft({ intentMoodTag: next })
+                    const next = active ? moods.filter((x) => x !== m.id) : [...moods, m.id]
+                    setMoods(next)
+                    patchDraft({ intentMoodTags: next })
                   }}
                   className={`rounded-full border-2 border-primary px-4 py-1.5 text-sm font-semibold shadow-[3px_3px_0_0_var(--primary)] ${
                     active ? "bg-primary text-card" : "bg-card text-primary"

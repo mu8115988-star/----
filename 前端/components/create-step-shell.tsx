@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import type { CreateStep, Draft } from "@/lib/draft"
-import { canEnterStep, clearDraft, loadDraft } from "@/lib/draft"
+import { canEnterStep, clearDraft, loadDraft, subscribeDraftUpdated } from "@/lib/draft"
 
 type Props = {
   step: CreateStep
@@ -21,6 +21,9 @@ export function CreateStepShell({ step, title, children, prevHref, nextHref, nex
 
   useEffect(() => {
     setDraft(loadDraft())
+    return subscribeDraftUpdated(() => {
+      setDraft(loadDraft())
+    })
   }, [])
 
   const selfGuard = useMemo(() => {
@@ -43,7 +46,7 @@ export function CreateStepShell({ step, title, children, prevHref, nextHref, nex
       }
     }
     if (step === "results") {
-      if (!draft.intentText && !draft.intentMoodTag) {
+      if (!draft.intentText && (!draft.intentMoodTags || draft.intentMoodTags.length === 0)) {
         router.replace("/create/intent")
         return
       }
