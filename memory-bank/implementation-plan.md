@@ -68,13 +68,15 @@
     - photoBlobUrl
     - baseColorsCandidates（可选）
     - confirmedBaseColors（≤3）
-    - intentText、intentMoodTag
+    - intentText、intentMoodTags（可多选）
     - lastGenerateInputHash（用于判断是否需要重新生成）
     - lastResults（3 套结构化结果）
   - 每个步骤页：进入时读取 draft，离开时写回 draft。
+  - 为了让“下一步”按钮无需刷新也能解锁：当子页面写入 draft 时，需要通知外层壳组件刷新其 draft 状态（例如事件广播或状态提升）。
 - **验证测试**
   - 在 `/create/intent` 输入内容后刷新页面：内容仍存在。
   - 从 `/create/intent` 返回 `/create/base-colors` 再前进：底色仍存在。
+  - 在 `/create/upload` 上传完照片后，“下一步”按钮无需刷新即可立刻可用。
 
 ## 2. 图片上传（Vercel Blob 短期存储）
 

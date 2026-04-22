@@ -37,4 +37,5 @@
 - **职责**
   - `loadDraft/saveDraft/patchDraft/clearDraft`
   - `canEnterStep`：定义每一步进入的最小条件（用于严格守门）
+  - `subscribeDraftUpdated`：订阅 draft 更新事件，使外层壳组件可实时刷新状态（避免“上传后必须刷新才能下一步”）
 
