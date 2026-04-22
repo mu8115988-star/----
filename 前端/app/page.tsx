@@ -1,10 +1,7 @@
 "use client"
 
-import { useState } from "react"
 import { SiteHeader } from "@/components/site-header"
 import { HeroCanvas } from "@/components/hero-canvas"
-import { CreateStudio } from "@/components/create-studio"
-import { PaletteShowcase } from "@/components/palette-showcase"
 import {
   DoodleArrow,
   DoodleBrush,
@@ -36,8 +33,6 @@ const PRINCIPLES = [
 ]
 
 export default function Page() {
-  const [hasResults, setHasResults] = useState(true)
-
   return (
     <main className="relative min-h-screen">
       {/* 整屏背景手绘装饰 */}
@@ -120,15 +115,11 @@ export default function Page() {
         </div>
       </section>
 
-      <CreateStudio onGenerate={() => setHasResults(true)} hasResults={hasResults} />
-
-      {hasResults && <PaletteShowcase />}
-
       {/* 新流程入口（路线 B 多路由） */}
       <section className="mx-auto px-6 pb-6 md:px-12">
         <div className="mx-auto max-w-6xl rounded-3xl border-2 border-primary bg-card p-6 text-center shadow-[4px_4px_0_0_var(--primary)]">
           <p className="text-sm text-primary/70">
-            已开始切换到“多路由步骤”流程（严格一步步）。
+            进入创建流程：上传 → 底色校正 → 意愿输入 → 3 套方案。
           </p>
           <a
             href="/create/upload"
@@ -175,8 +166,8 @@ export default function Page() {
             <div>
               <p className="mb-3 font-display text-sm text-primary">产品</p>
               <ul className="space-y-2 text-sm text-primary/70">
-                <li><a href="#studio" className="hover:text-primary">开始焕新</a></li>
-                <li><a href="#results" className="hover:text-primary">查看示例</a></li>
+                <li><a href="/create/upload" className="hover:text-primary">开始焕新</a></li>
+                <li><a href="/history" className="hover:text-primary">历史记录</a></li>
                 <li><a href="#principle" className="hover:text-primary">创作原理</a></li>
               </ul>
             </div>

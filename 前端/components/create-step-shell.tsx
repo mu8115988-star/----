@@ -31,13 +31,24 @@ export function CreateStepShell({ step, title, children, prevHref, nextHref, nex
   useEffect(() => {
     if (!draft) return
     if (selfGuard.ok) return
-    const mapping: Record<CreateStep, string> = {
-      upload: "/create/upload",
-      "base-colors": "/create/upload",
-      intent: "/create/base-colors",
-      results: "/create/intent",
+    // 根据缺失项把用户送回“最早缺失的那一步”
+    if (!draft.photoBlobUrl) {
+      router.replace("/create/upload")
+      return
     }
-    router.replace(mapping[step])
+    if (step === "intent" || step === "results") {
+      if (!draft.confirmedBaseColors?.length) {
+        router.replace("/create/base-colors")
+        return
+      }
+    }
+    if (step === "results") {
+      if (!draft.intentText && !draft.intentMoodTag) {
+        router.replace("/create/intent")
+        return
+      }
+    }
+    router.replace("/create/upload")
   }, [draft, router, selfGuard.ok, step])
 
   const nextStatus = useMemo(() => {

@@ -4,8 +4,8 @@ import { useState } from "react"
 import { Menu, X } from "lucide-react"
 
 const links = [
-  { label: "开始焕新", href: "#studio" },
-  { label: "配方示例", href: "#results" },
+  { label: "开始焕新", href: "/create/upload" },
+  { label: "历史记录", href: "/history" },
   { label: "创作原理", href: "#principle" },
   { label: "案例墙", href: "#gallery" },
 ]
@@ -52,7 +52,7 @@ export function SiteHeader() {
 
       <div className="flex items-center gap-3">
         <a
-          href="#studio"
+          href="/create/upload"
           className="hidden rounded-full border-2 border-primary bg-card px-5 py-2 text-sm font-semibold text-primary shadow-[3px_3px_0_0_var(--primary)] transition-transform hover:-translate-y-0.5 hover:shadow-[5px_5px_0_0_var(--primary)] md:inline-block"
         >
           立刻焕新

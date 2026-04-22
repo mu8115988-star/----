@@ -83,7 +83,6 @@ export function canEnterStep(step: CreateStep, draft: Draft): { ok: boolean; mis
     return { ok: false, missing: "还没有确认环境底色。请先完成底色校正步骤。" }
   if (!draft.intentText && !draft.intentMoodTag)
     return { ok: false, missing: "还没有意愿输入。请先完成意愿输入步骤。" }
-  if (!draft.lastResults) return { ok: false, missing: "还没有生成结果。请先在结果页生成一次。" }
   return { ok: true }
 }
 
