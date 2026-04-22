@@ -1,0 +1,168 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* 外层柔粉紫背景 */
+  --background: oklch(0.88 0.055 340);
+  /* 奶油米卡片 */
+  --card: oklch(0.965 0.024 85);
+  --card-foreground: oklch(0.24 0.09 275);
+  --popover: oklch(0.965 0.024 85);
+  --popover-foreground: oklch(0.24 0.09 275);
+  /* 深靛蓝主色 */
+  --foreground: oklch(0.24 0.09 275);
+  --primary: oklch(0.24 0.09 275);
+  --primary-foreground: oklch(0.965 0.024 85);
+  /* 次级：温柔粉 */
+  --secondary: oklch(0.92 0.04 345);
+  --secondary-foreground: oklch(0.24 0.09 275);
+  --muted: oklch(0.92 0.015 85);
+  --muted-foreground: oklch(0.45 0.06 275);
+  /* 点睛色 - 珊瑚橙 */
+  --accent: oklch(0.72 0.15 40);
+  --accent-foreground: oklch(0.98 0.01 85);
+  --destructive: oklch(0.62 0.22 25);
+  --destructive-foreground: oklch(0.98 0.01 85);
+  --border: oklch(0.88 0.04 85);
+  --input: oklch(0.88 0.04 85);
+  --ring: oklch(0.72 0.15 40);
+
+  /* 焕新盒子专属色板 —— 手绘插画使用 */
+  --coral: oklch(0.72 0.15 40);       /* 珊瑚橙 */
+  --mint: oklch(0.82 0.07 160);       /* 薄荷绿 */
+  --lilac: oklch(0.80 0.08 310);      /* 淡紫 */
+  --blush: oklch(0.87 0.06 15);       /* 柔粉 */
+  --butter: oklch(0.89 0.10 90);      /* 暖黄 */
+  --sky: oklch(0.85 0.07 230);        /* 柔蓝 */
+
+  --radius: 1.25rem;
+
+  --chart-1: oklch(0.72 0.15 40);
+  --chart-2: oklch(0.82 0.07 160);
+  --chart-3: oklch(0.80 0.08 310);
+  --chart-4: oklch(0.87 0.06 15);
+  --chart-5: oklch(0.89 0.10 90);
+
+  --sidebar: oklch(0.965 0.024 85);
+  --sidebar-foreground: oklch(0.24 0.09 275);
+  --sidebar-primary: oklch(0.24 0.09 275);
+  --sidebar-primary-foreground: oklch(0.965 0.024 85);
+  --sidebar-accent: oklch(0.92 0.04 345);
+  --sidebar-accent-foreground: oklch(0.24 0.09 275);
+  --sidebar-border: oklch(0.88 0.04 85);
+  --sidebar-ring: oklch(0.72 0.15 40);
+}
+
+@theme inline {
+  --font-sans: var(--font-noto-sans-sc), 'Geist Fallback', sans-serif;
+  --font-serif: var(--font-fraunces), serif;
+  --font-display: var(--font-zcool), var(--font-fraunces), serif;
+  --font-mono: 'Geist Mono', monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-coral: var(--coral);
+  --color-mint: var(--mint);
+  --color-lilac: var(--lilac);
+  --color-blush: var(--blush);
+  --color-butter: var(--butter);
+  --color-sky: var(--sky);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+  --radius-2xl: calc(var(--radius) + 14px);
+  --radius-blob: 60% 40% 55% 45% / 50% 60% 40% 50%;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .font-serif {
+    font-family: var(--font-serif);
+  }
+  /* 有机 blob 形状 */
+  .blob-1 {
+    border-radius: 62% 38% 55% 45% / 52% 60% 40% 48%;
+  }
+  .blob-2 {
+    border-radius: 45% 55% 62% 38% / 55% 48% 52% 45%;
+  }
+  .blob-3 {
+    border-radius: 58% 42% 48% 52% / 60% 45% 55% 40%;
+  }
+  .blob-4 {
+    border-radius: 50% 50% 42% 58% / 48% 55% 45% 52%;
+  }
+  /* 手绘虚线边框模拟 */
+  .doodle-border {
+    background-image: repeating-linear-gradient(
+      4deg,
+      var(--primary) 0 8px,
+      transparent 8px 16px
+    );
+    background-size: 100% 2px;
+    background-position: bottom;
+    background-repeat: no-repeat;
+  }
+  /* 旋转缓动 */
+  @keyframes gentle-float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-8px) rotate(2deg); }
+  }
+  .animate-float {
+    animation: gentle-float 6s ease-in-out infinite;
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-3deg); }
+    75% { transform: rotate(3deg); }
+  }
+  .animate-wiggle {
+    animation: wiggle 2s ease-in-out infinite;
+  }
+  @keyframes slow-spin {
+    to { transform: rotate(360deg); }
+  }
+  .animate-slow-spin {
+    animation: slow-spin 18s linear infinite;
+  }
+}
