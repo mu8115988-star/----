@@ -117,7 +117,7 @@ export function HeroCanvas() {
 
           <div className="mt-10 flex flex-col items-center gap-4 md:flex-row">
             <a
-              href="#studio"
+              href="/create/upload"
               className="group relative inline-flex items-center gap-3 rounded-full border-2 border-primary bg-primary px-8 py-4 text-base font-semibold text-card shadow-[4px_4px_0_0_var(--primary)] transition-all hover:-translate-y-1 hover:shadow-[7px_7px_0_0_var(--primary)]"
             >
               开始我的焕新
@@ -125,12 +125,6 @@ export function HeroCanvas() {
                 <path d="M5 12h14" />
                 <path d="M13 5l7 7-7 7" />
               </svg>
-            </a>
-            <a
-              href="#results"
-              className="inline-flex items-center gap-2 rounded-full border-2 border-primary bg-card px-6 py-4 text-base font-semibold text-primary shadow-[3px_3px_0_0_var(--primary)] transition hover:-translate-y-0.5"
-            >
-              先看 3 套示例
             </a>
           </div>
 

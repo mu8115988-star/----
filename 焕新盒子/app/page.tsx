@@ -115,21 +115,6 @@ export default function Page() {
         </div>
       </section>
 
-      {/* 新流程入口（路线 B 多路由） */}
-      <section className="mx-auto px-6 pb-6 md:px-12">
-        <div className="mx-auto max-w-6xl rounded-3xl border-2 border-primary bg-card p-6 text-center shadow-[4px_4px_0_0_var(--primary)]">
-          <p className="text-sm text-primary/70">
-            进入创建流程：上传 → 底色校正 → 意愿输入 → 3 套方案。
-          </p>
-          <a
-            href="/create/upload"
-            className="mt-3 inline-flex rounded-full border-2 border-primary bg-primary px-6 py-3 text-sm font-semibold text-card shadow-[3px_3px_0_0_var(--primary)]"
-          >
-            进入创建流程
-          </a>
-        </div>
-      </section>
-
       {/* Footer */}
       <footer id="gallery" className="relative mx-auto mt-8 px-6 pb-12 md:px-12">
         <div className="relative overflow-hidden rounded-[32px] border-2 border-primary bg-card p-8 md:p-12">
