@@ -5,6 +5,12 @@ import { CreateStepShell } from "@/components/create-step-shell"
 import { PhotoUploader } from "@/components/photo-uploader"
 import { loadDraft, patchDraft } from "@/lib/draft"
 
+function blobUrlToProxyPreviewUrl(url: string): string {
+  // sample / public assets (like /sample-desk.jpg) should stay direct
+  if (!url.startsWith("http://") && !url.startsWith("https://")) return url
+  return `/api/blob?url=${encodeURIComponent(url)}`
+}
+
 export default function UploadStepPage() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -12,7 +18,7 @@ export default function UploadStepPage() {
 
   useEffect(() => {
     const d = loadDraft()
-    setPhotoUrl(d.photoBlobUrl ?? null)
+    setPhotoUrl(d.photoBlobUrl ? blobUrlToProxyPreviewUrl(d.photoBlobUrl) : null)
   }, [])
 
   return (
@@ -44,7 +50,7 @@ export default function UploadStepPage() {
                 throw new Error(data.message || data.error || "upload_failed")
               }
               patchDraft({ photoBlobUrl: data.url })
-              setPhotoUrl(data.url)
+              setPhotoUrl(blobUrlToProxyPreviewUrl(data.url))
             } catch (e) {
               const msg = e instanceof Error ? e.message : "upload_failed"
               setError(`上传失败：${msg}`)
