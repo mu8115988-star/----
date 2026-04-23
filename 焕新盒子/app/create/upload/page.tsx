@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { CreateStepShell } from "@/components/create-step-shell"
 import { PhotoUploader } from "@/components/photo-uploader"
-import { loadDraft, patchDraft } from "@/lib/draft"
+import { loadDraft, patchDraft, subscribeDraftUpdated } from "@/lib/draft"
 
 function blobUrlToProxyPreviewUrl(url: string): string {
   // sample / public assets (like /sample-desk.jpg) should stay direct
@@ -17,8 +17,17 @@ export default function UploadStepPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    const d = loadDraft()
-    setPhotoUrl(d.photoBlobUrl ? blobUrlToProxyPreviewUrl(d.photoBlobUrl) : null)
+    const syncFromDraft = () => {
+      const d = loadDraft()
+      if (!d.photoBlobUrl) {
+        setPhotoUrl(null)
+        return
+      }
+      setPhotoUrl(blobUrlToProxyPreviewUrl(d.photoBlobUrl))
+    }
+
+    syncFromDraft()
+    return subscribeDraftUpdated(syncFromDraft)
   }, [])
 
   return (
