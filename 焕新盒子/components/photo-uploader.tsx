@@ -8,13 +8,15 @@ interface PhotoUploaderProps {
   photoUrl: string | null
   onChange: (url: string | null) => void
   onUseSample: () => void
+  onFileSelected?: (file: File) => void
 }
 
-export function PhotoUploader({ photoUrl, onChange, onUseSample }: PhotoUploaderProps) {
+export function PhotoUploader({ photoUrl, onChange, onUseSample, onFileSelected }: PhotoUploaderProps) {
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [dragOver, setDragOver] = useState(false)
 
   const handleFile = (file: File) => {
+    onFileSelected?.(file)
     const url = URL.createObjectURL(file)
     onChange(url)
   }
