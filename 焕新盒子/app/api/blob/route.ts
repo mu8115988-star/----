@@ -1,5 +1,3 @@
-import { get } from "@vercel/blob"
-
 function toBlobPathname(input: string): string {
   if (!input) return ""
   if (input.startsWith("http://") || input.startsWith("https://")) {
@@ -17,62 +15,78 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url)
     const raw = searchParams.get("pathname") ?? searchParams.get("url") ?? ""
+    const token = process.env.BLOB_READ_WRITE_TOKEN
+    if (!token) {
+      return Response.json({ error: "missing_blob_token" }, { status: 500 })
+    }
+
+    // Require a full blob URL to avoid guessing store hosts.
+    const isUrl = raw.startsWith("http://") || raw.startsWith("https://")
+    const targetUrl = isUrl ? raw : ""
     const pathname = toBlobPathname(raw)
 
     if (!pathname) {
       return Response.json({ error: "missing_pathname" }, { status: 400 })
     }
+    if (!targetUrl) {
+      return Response.json({ error: "missing_url" }, { status: 400 })
+    }
 
-    // Private blob reads can be flaky on some networks; retry a couple times.
     const ifNoneMatch = req.headers.get("if-none-match") ?? undefined
-    let lastErr: unknown = null
-    let result:
-      | Awaited<ReturnType<typeof get>>
-      | null
-      | undefined = undefined
 
+    // Use direct fetch + longer timeout to avoid transient "fetch failed" in SDK.
+    let lastErr: unknown = null
     for (let attempt = 0; attempt < 3; attempt++) {
+      const controller = new AbortController()
+      const timeoutMs = 25000
+      const t = setTimeout(() => controller.abort(), timeoutMs)
       try {
-        result = await get(pathname, { access: "private", ifNoneMatch })
-        break
+        const res = await fetch(targetUrl, {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            ...(ifNoneMatch ? { "If-None-Match": ifNoneMatch } : {}),
+          },
+          signal: controller.signal,
+        })
+
+        if (res.status === 304) {
+          return new Response(null, {
+            status: 304,
+            headers: {
+              ETag: res.headers.get("etag") ?? "",
+              "Cache-Control": "private, no-cache",
+            },
+          })
+        }
+
+        if (!res.ok) {
+          const text = await res.text().catch(() => "")
+          return Response.json(
+            { error: "blob_fetch_failed", status: res.status, pathname, message: text || res.statusText },
+            { status: 500 },
+          )
+        }
+
+        return new Response(res.body, {
+          headers: {
+            "Content-Type": res.headers.get("content-type") ?? "application/octet-stream",
+            "X-Content-Type-Options": "nosniff",
+            ETag: res.headers.get("etag") ?? "",
+            "Cache-Control": "private, no-cache",
+          },
+        })
       } catch (e) {
         lastErr = e
-        // Backoff: 0ms, 250ms, 750ms
-        const delay = attempt === 0 ? 0 : attempt === 1 ? 250 : 750
+        const delay = attempt === 0 ? 0 : attempt === 1 ? 300 : 900
         if (delay) await sleep(delay)
+      } finally {
+        clearTimeout(t)
       }
     }
 
-    if (!result && lastErr) {
-      const message = lastErr instanceof Error ? lastErr.message : "unknown_error"
-      return Response.json(
-        { error: "blob_fetch_failed", message, pathname },
-        { status: 500 },
-      )
-    }
-
-    if (!result) {
-      return new Response("Not found", { status: 404 })
-    }
-
-    if (result.statusCode === 304) {
-      return new Response(null, {
-        status: 304,
-        headers: {
-          ETag: result.blob.etag,
-          "Cache-Control": "private, no-cache",
-        },
-      })
-    }
-
-    return new Response(result.stream, {
-      headers: {
-        "Content-Type": result.blob.contentType,
-        "X-Content-Type-Options": "nosniff",
-        ETag: result.blob.etag,
-        "Cache-Control": "private, no-cache",
-      },
-    })
+    const message = lastErr instanceof Error ? lastErr.message : "unknown_error"
+    return Response.json({ error: "blob_fetch_failed", message, pathname }, { status: 500 })
   } catch (err) {
     const message = err instanceof Error ? err.message : "unknown_error"
     return Response.json({ error: "blob_fetch_failed", message }, { status: 500 })
