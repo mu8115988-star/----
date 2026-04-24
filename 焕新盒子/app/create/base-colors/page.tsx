@@ -140,7 +140,7 @@ function pickTopColorsFromBitmap(bitmap: ImageBitmap, maxColors = 3): string[] {
 }
 
 export default function BaseColorsStepPage() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const imgRef = useRef<HTMLImageElement | null>(null)
   const bitmapRef = useRef<ImageBitmap | null>(null)
 
   const [photoSrc, setPhotoSrc] = useState<string | null>(null)
@@ -149,6 +149,7 @@ export default function BaseColorsStepPage() {
   const [extractError, setExtractError] = useState<string | null>(null)
   const [candidates, setCandidates] = useState<CandidateColor[]>([])
   const [confirmed, setConfirmed] = useState<BaseColor[]>([])
+  const [imgLoaded, setImgLoaded] = useState(false)
 
   useEffect(() => {
     const syncFromDraft = () => {
@@ -168,6 +169,7 @@ export default function BaseColorsStepPage() {
         setExtractError(null)
         return
       }
+      setImgLoaded(false)
       setLoading(true)
       setExtractError(null)
       try {
@@ -182,19 +184,6 @@ export default function BaseColorsStepPage() {
           source: "auto",
         }))
         setCandidates(autoCandidates)
-
-        // Draw a scaled preview canvas for click-to-pick
-        const canvas = canvasRef.current
-        if (canvas) {
-          const maxW = 720
-          const ratio = bitmap.width / bitmap.height
-          const w = Math.min(maxW, bitmap.width)
-          const h = Math.round(w / ratio)
-          canvas.width = w
-          canvas.height = h
-          const ctx = canvas.getContext("2d")
-          if (ctx) ctx.drawImage(bitmap, 0, 0, w, h)
-        }
       } catch (e) {
         const msg = e instanceof Error ? e.message : "extract_failed"
         setExtractError(msg)
@@ -262,36 +251,56 @@ export default function BaseColorsStepPage() {
                   <div className="text-xs text-primary/60">已生成候选（可校正）</div>
                 )}
               </div>
-              <canvas
-                ref={canvasRef}
-                onClick={(e) => {
-                  const canvas = canvasRef.current
-                  const bitmap = bitmapRef.current
-                  if (!canvas || !bitmap) return
-                  const rect = canvas.getBoundingClientRect()
-                  const cx = clamp((e.clientX - rect.left) / rect.width, 0, 1)
-                  const cy = clamp((e.clientY - rect.top) / rect.height, 0, 1)
+              <div className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  ref={imgRef}
+                  src={photoSrc}
+                  alt="用于底色提取的照片"
+                  onLoad={() => setImgLoaded(true)}
+                  className="h-auto w-full rounded-xl border-2 border-primary object-cover"
+                  onClick={(e) => {
+                    const img = imgRef.current
+                    const bitmap = bitmapRef.current
+                    if (!img || !imgLoaded) return
+                    const rect = img.getBoundingClientRect()
+                    const cx = clamp((e.clientX - rect.left) / rect.width, 0, 1)
+                    const cy = clamp((e.clientY - rect.top) / rect.height, 0, 1)
 
-                  // sample from original bitmap via a tiny offscreen canvas
-                  const sx = Math.round(cx * (bitmap.width - 1))
-                  const sy = Math.round(cy * (bitmap.height - 1))
-                  const off = document.createElement("canvas")
-                  off.width = 1
-                  off.height = 1
-                  const ctx = off.getContext("2d", { willReadFrequently: true })
-                  if (!ctx) return
-                  ctx.drawImage(bitmap, sx, sy, 1, 1, 0, 0, 1, 1)
-                  const { data } = ctx.getImageData(0, 0, 1, 1)
-                  const hex = hexFromRgb(data[0], data[1], data[2])
-                  const picked: CandidateColor = { hex, name: suggestTextureName(hex), source: "pick" }
+                    const bw = bitmap?.width ?? img.naturalWidth
+                    const bh = bitmap?.height ?? img.naturalHeight
+                    if (!bw || !bh) return
 
-                  setCandidates((prev) => {
-                    const exists = prev.some((p) => p.hex.toUpperCase() === picked.hex.toUpperCase())
-                    return exists ? prev : [picked, ...prev].slice(0, 8)
-                  })
-                }}
-                className="h-auto w-full rounded-xl border-2 border-primary"
-              />
+                    const sx = Math.round(cx * (bw - 1))
+                    const sy = Math.round(cy * (bh - 1))
+
+                    const off = document.createElement("canvas")
+                    off.width = 1
+                    off.height = 1
+                    const ctx = off.getContext("2d", { willReadFrequently: true })
+                    if (!ctx) return
+                    if (bitmap) {
+                      ctx.drawImage(bitmap, sx, sy, 1, 1, 0, 0, 1, 1)
+                    } else {
+                      ctx.drawImage(img, sx, sy, 1, 1, 0, 0, 1, 1)
+                    }
+                    const { data } = ctx.getImageData(0, 0, 1, 1)
+                    const hex = hexFromRgb(data[0], data[1], data[2])
+                    const picked: CandidateColor = { hex, name: suggestTextureName(hex), source: "pick" }
+
+                    setCandidates((prev) => {
+                      const exists = prev.some((p) => p.hex.toUpperCase() === picked.hex.toUpperCase())
+                      return exists ? prev : [picked, ...prev].slice(0, 8)
+                    })
+                  }}
+                />
+
+                {!imgLoaded && (
+                  <div className="absolute inset-0 grid place-items-center rounded-xl border-2 border-primary bg-secondary/40 text-sm text-primary/60">
+                    正在加载图片…
+                  </div>
+                )}
+              </div>
               <div className="mt-2 text-xs text-primary/60">
                 提示：尽量点击墙面 / 地板 / 大柜等“大面积区域”，避免小物件与高光反射点。
               </div>
