@@ -12,6 +12,12 @@ function blobUrlToProxyPreviewUrl(url: string): string {
   return `/api/blob?url=${encodeURIComponent(url)}`
 }
 
+function makeUniqueUploadPathname(fileName: string) {
+  const safeName = fileName.replace(/[^\w.\-()]+/g, "_")
+  // Avoid collisions when users upload same-named files (e.g. IMG_0001.JPG)
+  return `uploads/${crypto.randomUUID()}-${safeName}`
+}
+
 export default function UploadStepPage() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -54,7 +60,7 @@ export default function UploadStepPage() {
             setUploading(true)
             setUploadPercent(0)
             try {
-              const blob = await upload(file.name, file, {
+              const blob = await upload(makeUniqueUploadPathname(file.name), file, {
                 access: "private",
                 handleUploadUrl: "/api/upload",
                 onUploadProgress: (p) => setUploadPercent(Math.round(p.percentage)),
