@@ -63,23 +63,7 @@ function suggestTextureName(hex: string) {
   return best.name
 }
 
-async function fetchImageBitmap(src: string) {
-  let lastErr: unknown = null
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const res = await fetch(src, { cache: "no-cache" })
-      if (!res.ok) throw new Error(`image_fetch_failed_${res.status}`)
-      const blob = await res.blob()
-      return await createImageBitmap(blob)
-    } catch (e) {
-      lastErr = e
-      const delay = attempt === 0 ? 0 : attempt === 1 ? 200 : 600
-      if (delay) await new Promise((r) => setTimeout(r, delay))
-    }
-  }
-  const msg = lastErr instanceof Error ? lastErr.message : "image_fetch_failed"
-  throw new Error(msg)
-}
+// Note: we intentionally avoid a second fetch for extraction; we read pixels from the loaded <img>.
 
 function pickTopColorsFromBitmap(bitmap: ImageBitmap, maxColors = 3): string[] {
   // Scheme A: k-means clusters + diversity constraints
@@ -202,7 +186,6 @@ function pickTopColorsFromBitmap(bitmap: ImageBitmap, maxColors = 3): string[] {
 
 export default function BaseColorsStepPage() {
   const imgRef = useRef<HTMLImageElement | null>(null)
-  const bitmapRef = useRef<ImageBitmap | null>(null)
 
   const [photoSrc, setPhotoSrc] = useState<string | null>(null)
   const [extractKey, setExtractKey] = useState(0)
@@ -231,13 +214,17 @@ export default function BaseColorsStepPage() {
         setExtractError(null)
         return
       }
-      setImgLoaded(false)
+      // If the photo hasn't loaded yet, wait for onLoad.
+      if (!imgLoaded) return
+      const img = imgRef.current
+      if (!img) return
+
       setLoading(true)
       setExtractError(null)
       try {
-        const bitmap = await fetchImageBitmap(withRetryParam(photoSrc, extractKey))
+        // Use the already-loaded <img> to avoid a second network fetch.
+        const bitmap = await createImageBitmap(img)
         if (cancelled) return
-        bitmapRef.current = bitmap
 
         const autoHexes = pickTopColorsFromBitmap(bitmap, 3)
         const autoCandidates: CandidateColor[] = autoHexes.map((hex) => ({
@@ -250,7 +237,6 @@ export default function BaseColorsStepPage() {
       } catch (e) {
         const msg = e instanceof Error ? e.message : "extract_failed"
         setExtractError(msg)
-        // Keep existing candidates if we already have any (avoid "refresh becomes empty")
         setCandidates((prev) => prev)
       } finally {
         if (!cancelled) setLoading(false)
@@ -260,7 +246,7 @@ export default function BaseColorsStepPage() {
     return () => {
       cancelled = true
     }
-  }, [photoSrc, extractKey])
+  }, [photoSrc, extractKey, imgLoaded])
 
   const toggleConfirm = (c: BaseColor) => {
     const exists = confirmed.some((x) => x.hex.toUpperCase() === c.hex.toUpperCase())
@@ -327,14 +313,13 @@ export default function BaseColorsStepPage() {
                   className="absolute inset-0 h-full w-full object-cover"
                   onClick={(e) => {
                     const img = imgRef.current
-                    const bitmap = bitmapRef.current
                     if (!img || !imgLoaded) return
                     const rect = img.getBoundingClientRect()
                     const cx = clamp((e.clientX - rect.left) / rect.width, 0, 1)
                     const cy = clamp((e.clientY - rect.top) / rect.height, 0, 1)
 
-                    const bw = bitmap?.width ?? img.naturalWidth
-                    const bh = bitmap?.height ?? img.naturalHeight
+                    const bw = img.naturalWidth
+                    const bh = img.naturalHeight
                     if (!bw || !bh) return
 
                     const sx = Math.round(cx * (bw - 1))
@@ -345,11 +330,7 @@ export default function BaseColorsStepPage() {
                     off.height = 1
                     const ctx = off.getContext("2d", { willReadFrequently: true })
                     if (!ctx) return
-                    if (bitmap) {
-                      ctx.drawImage(bitmap, sx, sy, 1, 1, 0, 0, 1, 1)
-                    } else {
-                      ctx.drawImage(img, sx, sy, 1, 1, 0, 0, 1, 1)
-                    }
+                    ctx.drawImage(img, sx, sy, 1, 1, 0, 0, 1, 1)
                     const { data } = ctx.getImageData(0, 0, 1, 1)
                     const hex = hexFromRgb(data[0], data[1], data[2])
                     const picked: CandidateColor = { hex, name: suggestTextureName(hex), source: "pick" }
