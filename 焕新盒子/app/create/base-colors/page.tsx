@@ -7,15 +7,6 @@ import { loadDraft, patchDraft, subscribeDraftUpdated } from "@/lib/draft"
 
 type CandidateColor = BaseColor & { source: "auto" | "pick" | "preset" }
 
-const PRESET_COLORS: BaseColor[] = [
-  { name: "暖白墙面", hex: "#EEE4D0" },
-  { name: "冷白墙面", hex: "#EEF2F6" },
-  { name: "浅木地板", hex: "#C8A47E" },
-  { name: "深木地板", hex: "#7B4F33" },
-  { name: "浅灰墙面", hex: "#CFCFD4" },
-  { name: "深灰柜体", hex: "#4F4F55" },
-]
-
 const TEXTURE_NAME_SEEDS: BaseColor[] = [
   { name: "奶油白", hex: "#EEE4D0" },
   { name: "雾灰白", hex: "#EEF2F6" },
@@ -153,6 +144,7 @@ export default function BaseColorsStepPage() {
   const bitmapRef = useRef<ImageBitmap | null>(null)
 
   const [photoSrc, setPhotoSrc] = useState<string | null>(null)
+  const [extractKey, setExtractKey] = useState(0)
   const [loading, setLoading] = useState(false)
   const [extractError, setExtractError] = useState<string | null>(null)
   const [candidates, setCandidates] = useState<CandidateColor[]>([])
@@ -215,7 +207,7 @@ export default function BaseColorsStepPage() {
     return () => {
       cancelled = true
     }
-  }, [photoSrc])
+  }, [photoSrc, extractKey])
 
   const toggleConfirm = (c: BaseColor) => {
     const exists = confirmed.some((x) => x.hex.toUpperCase() === c.hex.toUpperCase())
@@ -256,7 +248,16 @@ export default function BaseColorsStepPage() {
                 {loading ? (
                   <div className="text-xs text-primary/60">正在提取候选底色…</div>
                 ) : extractError ? (
-                  <div className="text-xs text-coral">提取失败，已启用兜底预设</div>
+                  <div className="flex items-center gap-3 text-xs text-coral">
+                    自动提取失败：{extractError}
+                    <button
+                      type="button"
+                      onClick={() => setExtractKey((x) => x + 1)}
+                      className="rounded-full border border-primary/30 bg-card px-2 py-0.5 text-[11px] text-primary/70 hover:text-primary"
+                    >
+                      重试
+                    </button>
+                  </div>
                 ) : (
                   <div className="text-xs text-primary/60">已生成候选（可校正）</div>
                 )}
@@ -298,15 +299,17 @@ export default function BaseColorsStepPage() {
 
             <div className="rounded-2xl border-2 border-primary bg-card p-4 shadow-[3px_3px_0_0_var(--primary)]">
               <div className="mb-3 flex items-center justify-between">
-                <div className="text-sm font-semibold text-primary">
-                  候选底色 {candidates.length ? "（自动 + 你取色）" : "（兜底预设）"}
-                </div>
+                <div className="text-sm font-semibold text-primary">候选底色（自动 + 你取色）</div>
                 <div className="text-xs text-primary/60">点击卡片可加入/移除确认（最多 3 个）</div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-3">
-                {(candidates.length ? candidates : PRESET_COLORS.map((c) => ({ ...c, source: "preset" as const }))).map(
-                  (c) => {
+              {candidates.length === 0 ? (
+                <div className="rounded-xl border border-primary/20 bg-secondary/30 p-4 text-sm text-primary/70">
+                  暂时没有自动候选色。你可以点击上方图片取色（吸管），再把取到的颜色加入确认。
+                </div>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {candidates.map((c) => {
                     const active = confirmed.some((x) => x.hex.toUpperCase() === c.hex.toUpperCase())
                     return (
                       <button
@@ -327,9 +330,9 @@ export default function BaseColorsStepPage() {
                         </div>
                       </button>
                     )
-                  },
-                )}
-              </div>
+                  })}
+                </div>
+              )}
             </div>
           </div>
         )}

@@ -33,6 +33,7 @@ export async function GET(req: Request) {
     }
 
     const ifNoneMatch = req.headers.get("if-none-match") ?? undefined
+    const cacheControl = "private, max-age=3600"
 
     // Use direct fetch + longer timeout to avoid transient "fetch failed" in SDK.
     let lastErr: unknown = null
@@ -55,7 +56,7 @@ export async function GET(req: Request) {
             status: 304,
             headers: {
               ETag: res.headers.get("etag") ?? "",
-              "Cache-Control": "private, no-cache",
+              "Cache-Control": cacheControl,
             },
           })
         }
@@ -73,7 +74,7 @@ export async function GET(req: Request) {
             "Content-Type": res.headers.get("content-type") ?? "application/octet-stream",
             "X-Content-Type-Options": "nosniff",
             ETag: res.headers.get("etag") ?? "",
-            "Cache-Control": "private, no-cache",
+            "Cache-Control": cacheControl,
           },
         })
       } catch (e) {
