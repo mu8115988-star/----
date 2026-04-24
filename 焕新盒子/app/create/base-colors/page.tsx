@@ -77,7 +77,8 @@ async function fetchImageBitmap(src: string) {
 }
 
 function pickTopColorsFromBitmap(bitmap: ImageBitmap, maxColors = 3): string[] {
-  const target = 160
+  // Scheme A: k-means clusters + diversity constraints
+  const target = 180
   const scale = Math.min(1, target / Math.max(bitmap.width, bitmap.height))
   const w = Math.max(1, Math.round(bitmap.width * scale))
   const h = Math.max(1, Math.round(bitmap.height * scale))
@@ -91,9 +92,8 @@ function pickTopColorsFromBitmap(bitmap: ImageBitmap, maxColors = 3): string[] {
   ctx.drawImage(bitmap, 0, 0, w, h)
   const { data } = ctx.getImageData(0, 0, w, h)
 
-  // Quantize RGB into buckets (4 bits each -> 4096 buckets).
-  const counts = new Map<number, number>()
-  const step = 4 // sample every N pixels (stride)
+  const points: { r: number; g: number; b: number; weight: number }[] = []
+  const step = 3
   for (let y = 0; y < h; y += step) {
     for (let x = 0; x < w; x += step) {
       const i = (y * w + x) * 4
@@ -103,37 +103,93 @@ function pickTopColorsFromBitmap(bitmap: ImageBitmap, maxColors = 3): string[] {
       const g = data[i + 1]
       const b = data[i + 2]
 
-      // Filter out near-white / near-black extremes a bit.
       const max = Math.max(r, g, b)
       const min = Math.min(r, g, b)
       const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
       const sat = max === 0 ? 0 : (max - min) / max
-      if (lum > 0.97 && sat < 0.15) continue
-      if (lum < 0.04 && sat < 0.2) continue
 
-      const rq = r >> 4
-      const gq = g >> 4
-      const bq = b >> 4
-      const key = (rq << 8) | (gq << 4) | bq
-      counts.set(key, (counts.get(key) ?? 0) + 1)
+      // keep most pixels; only drop extreme specular whites / crushed blacks
+      if (lum > 0.99 && sat < 0.12) continue
+      if (lum < 0.02 && sat < 0.25) continue
+
+      // weight favors flatter regions (less likely to be highlights/shadows)
+      const weight = 1 / (1 + sat * 2)
+      points.push({ r, g, b, weight })
     }
   }
 
-  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k)
+  if (points.length === 0) return []
+
+  const k = Math.min(8, Math.max(4, Math.round(points.length / 1200)))
+  const centers: { r: number; g: number; b: number }[] = []
+  for (let i = 0; i < k; i++) {
+    const p = points[Math.floor((i / k) * points.length)]
+    centers.push({ r: p.r, g: p.g, b: p.b })
+  }
+
+  const assignments = new Array(points.length).fill(0)
+  for (let iter = 0; iter < 10; iter++) {
+    // assign
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i]
+      let best = 0
+      let bestD = Number.POSITIVE_INFINITY
+      for (let c = 0; c < centers.length; c++) {
+        const d = dist2(p, centers[c])
+        if (d < bestD) {
+          bestD = d
+          best = c
+        }
+      }
+      assignments[i] = best
+    }
+
+    // update
+    const sum = centers.map(() => ({ r: 0, g: 0, b: 0, w: 0 }))
+    for (let i = 0; i < points.length; i++) {
+      const aIdx = assignments[i]
+      const p = points[i]
+      const wgt = p.weight
+      sum[aIdx].r += p.r * wgt
+      sum[aIdx].g += p.g * wgt
+      sum[aIdx].b += p.b * wgt
+      sum[aIdx].w += wgt
+    }
+    for (let c = 0; c < centers.length; c++) {
+      if (sum[c].w <= 1e-6) continue
+      centers[c] = {
+        r: sum[c].r / sum[c].w,
+        g: sum[c].g / sum[c].w,
+        b: sum[c].b / sum[c].w,
+      }
+    }
+  }
+
+  // rank centers by cluster weight
+  const clusterW = new Array(centers.length).fill(0)
+  for (let i = 0; i < points.length; i++) clusterW[assignments[i]] += points[i].weight
+  const ranked = centers
+    .map((c, idx) => ({ c, w: clusterW[idx] }))
+    .sort((a, b) => b.w - a.w)
+
+  // pick diverse top-3: favor big clusters but enforce separation
   const picked: { r: number; g: number; b: number }[] = []
-
-  for (const key of sorted) {
-    const rq = (key >> 8) & 0x0f
-    const gq = (key >> 4) & 0x0f
-    const bq = key & 0x0f
-    const rgb = { r: rq * 16 + 8, g: gq * 16 + 8, b: bq * 16 + 8 }
-
-    // ensure separation (avoid near-duplicates)
-    const tooClose = picked.some((p) => dist2(p, rgb) < 26 * 26)
-    if (tooClose) continue
-
+  const minDist = 40 * 40
+  for (const item of ranked) {
+    const rgb = { r: item.c.r, g: item.c.g, b: item.c.b }
+    if (picked.some((p) => dist2(p, rgb) < minDist)) continue
     picked.push(rgb)
     if (picked.length >= maxColors) break
+  }
+
+  // if still not enough, relax distance a bit
+  if (picked.length < maxColors) {
+    for (const item of ranked) {
+      const rgb = { r: item.c.r, g: item.c.g, b: item.c.b }
+      if (picked.some((p) => dist2(p, rgb) < 26 * 26)) continue
+      picked.push(rgb)
+      if (picked.length >= maxColors) break
+    }
   }
 
   return picked.map((p) => hexFromRgb(p.r, p.g, p.b))
