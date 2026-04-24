@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { upload } from "@vercel/blob/client"
 import { CreateStepShell } from "@/components/create-step-shell"
 import { PhotoUploader } from "@/components/photo-uploader"
 import { loadDraft, patchDraft, subscribeDraftUpdated } from "@/lib/draft"
@@ -14,6 +15,7 @@ function blobUrlToProxyPreviewUrl(url: string): string {
 export default function UploadStepPage() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -50,21 +52,21 @@ export default function UploadStepPage() {
           onFileSelected={async (file) => {
             setError(null)
             setUploading(true)
+            setUploadPercent(0)
             try {
-              const form = new FormData()
-              form.append("file", file)
-              const res = await fetch("/api/upload", { method: "POST", body: form })
-              const data = (await res.json()) as { url?: string; error?: string; message?: string }
-              if (!res.ok || !data.url) {
-                throw new Error(data.message || data.error || "upload_failed")
-              }
-              patchDraft({ photoBlobUrl: data.url })
-              setPhotoUrl(blobUrlToProxyPreviewUrl(data.url))
+              const blob = await upload(file.name, file, {
+                access: "private",
+                handleUploadUrl: "/api/upload",
+                onUploadProgress: (p) => setUploadPercent(Math.round(p.percentage)),
+              })
+              patchDraft({ photoBlobUrl: blob.url })
+              setPhotoUrl(blobUrlToProxyPreviewUrl(blob.url))
             } catch (e) {
               const msg = e instanceof Error ? e.message : "upload_failed"
               setError(`上传失败：${msg}`)
             } finally {
               setUploading(false)
+              setUploadPercent(null)
             }
           }}
           onUseSample={() => {
@@ -76,7 +78,7 @@ export default function UploadStepPage() {
 
         {uploading && (
           <div className="rounded-xl border border-primary/20 bg-secondary/40 p-4 text-sm text-primary/70">
-            正在上传中…上传完成后“下一步”会自动解锁。
+            正在上传中…{typeof uploadPercent === "number" ? `${uploadPercent}%` : ""} 上传完成后“下一步”会自动解锁。
           </div>
         )}
 
