@@ -3,8 +3,13 @@ export type BaseColor = {
   hex: string
 }
 
+export type BaseColorCandidate = BaseColor & {
+  source: "auto" | "pick"
+}
+
 export type Draft = {
   photoBlobUrl: string | null
+  baseColorCandidates: BaseColorCandidate[]
   confirmedBaseColors: BaseColor[]
   intentText: string
   intentMoodTags: string[]
@@ -16,6 +21,7 @@ const STORAGE_KEY = "refresh-box:draft:v1"
 
 const EMPTY_DRAFT: Draft = {
   photoBlobUrl: null,
+  baseColorCandidates: [],
   confirmedBaseColors: [],
   intentText: "",
   intentMoodTags: [],
@@ -34,6 +40,9 @@ export function loadDraft(): Draft {
     return {
       ...EMPTY_DRAFT,
       ...parsed,
+      baseColorCandidates: Array.isArray((parsed as any).baseColorCandidates)
+        ? (((parsed as any).baseColorCandidates as any[]).filter((x) => x && typeof x.hex === "string" && typeof x.name === "string") as BaseColorCandidate[])
+        : [],
       confirmedBaseColors: Array.isArray(parsed.confirmedBaseColors)
         ? (parsed.confirmedBaseColors as BaseColor[])
         : [],

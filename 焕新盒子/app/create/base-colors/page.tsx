@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { CreateStepShell } from "@/components/create-step-shell"
-import type { BaseColor } from "@/lib/draft"
+import type { BaseColor, BaseColorCandidate } from "@/lib/draft"
 import { loadDraft, patchDraft, subscribeDraftUpdated } from "@/lib/draft"
 
-type CandidateColor = BaseColor & { source: "auto" | "pick" | "preset" }
+type CandidateColor = BaseColor & { source: "auto" | "pick" }
 
 const TEXTURE_NAME_SEEDS: BaseColor[] = [
   { name: "奶油白", hex: "#EEE4D0" },
@@ -20,6 +20,11 @@ const TEXTURE_NAME_SEEDS: BaseColor[] = [
 function blobUrlToProxyPreviewUrl(url: string): string {
   if (!url.startsWith("http://") && !url.startsWith("https://")) return url
   return `/api/blob?url=${encodeURIComponent(url)}`
+}
+
+function withRetryParam(url: string, retryKey: number) {
+  if (retryKey <= 0) return url
+  return `${url}${url.includes("?") ? "&" : "?"}r=${retryKey}`
 }
 
 function clamp(n: number, min: number, max: number) {
@@ -212,6 +217,7 @@ export default function BaseColorsStepPage() {
       const d = loadDraft()
       setConfirmed(d.confirmedBaseColors ?? [])
       setPhotoSrc(d.photoBlobUrl ? blobUrlToProxyPreviewUrl(d.photoBlobUrl) : null)
+      setCandidates((d.baseColorCandidates ?? []) as CandidateColor[])
     }
     syncFromDraft()
     return subscribeDraftUpdated(syncFromDraft)
@@ -229,7 +235,7 @@ export default function BaseColorsStepPage() {
       setLoading(true)
       setExtractError(null)
       try {
-        const bitmap = await fetchImageBitmap(photoSrc)
+        const bitmap = await fetchImageBitmap(withRetryParam(photoSrc, extractKey))
         if (cancelled) return
         bitmapRef.current = bitmap
 
@@ -240,10 +246,12 @@ export default function BaseColorsStepPage() {
           source: "auto",
         }))
         setCandidates(autoCandidates)
+        patchDraft({ baseColorCandidates: autoCandidates satisfies BaseColorCandidate[] })
       } catch (e) {
         const msg = e instanceof Error ? e.message : "extract_failed"
         setExtractError(msg)
-        setCandidates([])
+        // Keep existing candidates if we already have any (avoid "refresh becomes empty")
+        setCandidates((prev) => prev)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -307,14 +315,16 @@ export default function BaseColorsStepPage() {
                   <div className="text-xs text-primary/60">已生成候选（可校正）</div>
                 )}
               </div>
-              <div className="relative">
+              <div className="relative overflow-hidden rounded-2xl border-2 border-primary bg-secondary/20 shadow-[2px_2px_0_0_var(--primary)]">
+                <div className="aspect-[4/3] w-full">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   ref={imgRef}
-                  src={photoSrc}
+                  src={withRetryParam(photoSrc, extractKey)}
                   alt="用于底色提取的照片"
                   onLoad={() => setImgLoaded(true)}
-                  className="h-auto w-full rounded-xl border-2 border-primary object-cover"
+                  onError={() => setImgLoaded(false)}
+                  className="absolute inset-0 h-full w-full object-cover"
                   onClick={(e) => {
                     const img = imgRef.current
                     const bitmap = bitmapRef.current
@@ -346,16 +356,19 @@ export default function BaseColorsStepPage() {
 
                     setCandidates((prev) => {
                       const exists = prev.some((p) => p.hex.toUpperCase() === picked.hex.toUpperCase())
-                      return exists ? prev : [picked, ...prev].slice(0, 8)
+                      const next = exists ? prev : [picked, ...prev].slice(0, 8)
+                      patchDraft({ baseColorCandidates: next satisfies BaseColorCandidate[] })
+                      return next
                     })
                   }}
                 />
 
                 {!imgLoaded && (
-                  <div className="absolute inset-0 grid place-items-center rounded-xl border-2 border-primary bg-secondary/40 text-sm text-primary/60">
-                    正在加载图片…
+                  <div className="absolute inset-0 grid place-items-center bg-secondary/40 text-sm text-primary/60">
+                    正在加载图片…（如卡住可点右上角“重试”）
                   </div>
                 )}
+                </div>
               </div>
               <div className="mt-2 text-xs text-primary/60">
                 提示：尽量点击墙面 / 地板 / 大柜等“大面积区域”，避免小物件与高光反射点。
