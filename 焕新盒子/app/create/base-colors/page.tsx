@@ -219,6 +219,10 @@ export default function BaseColorsStepPage() {
       const img = imgRef.current
       if (!img) return
 
+      // If we already have persisted candidates (especially picks), don't overwrite them on refresh.
+      // Auto-extract can still be re-run via the "重试" button.
+      if (candidates.length > 0 && extractKey === 0 && !extractError) return
+
       setLoading(true)
       setExtractError(null)
       try {
@@ -232,8 +236,18 @@ export default function BaseColorsStepPage() {
           name: suggestTextureName(hex),
           source: "auto",
         }))
-        setCandidates(autoCandidates)
-        patchDraft({ baseColorCandidates: autoCandidates satisfies BaseColorCandidate[] })
+        setCandidates((prev) => {
+          // Keep user-picked colors; replace auto colors.
+          const keepPick = prev.filter((p) => p.source === "pick")
+          const next = [...autoCandidates, ...keepPick]
+            .filter(
+              (x, idx, arr) =>
+                arr.findIndex((y) => y.hex.toUpperCase() === x.hex.toUpperCase()) === idx,
+            )
+            .slice(0, 8)
+          patchDraft({ baseColorCandidates: next satisfies BaseColorCandidate[] })
+          return next
+        })
       } catch (e) {
         const msg = e instanceof Error ? e.message : "extract_failed"
         setExtractError(msg)
@@ -246,7 +260,7 @@ export default function BaseColorsStepPage() {
     return () => {
       cancelled = true
     }
-  }, [photoSrc, extractKey, imgLoaded])
+  }, [photoSrc, extractKey, imgLoaded, candidates.length, extractError])
 
   const toggleConfirm = (c: BaseColor) => {
     const exists = confirmed.some((x) => x.hex.toUpperCase() === c.hex.toUpperCase())
@@ -265,6 +279,7 @@ export default function BaseColorsStepPage() {
       title="Step 2 / 底色校正"
       prevHref="/create/upload"
       nextHref="/create/intent"
+      hideReset
       nextGuard={() => ({
         ok: canNext,
         missing: "请先确认 1–3 个环境底色（不可移动色）。",
@@ -371,23 +386,55 @@ export default function BaseColorsStepPage() {
                   {candidates.map((c) => {
                     const active = confirmed.some((x) => x.hex.toUpperCase() === c.hex.toUpperCase())
                     return (
-                      <button
+                      <div
                         key={`${c.hex}-${c.source}`}
-                        type="button"
-                        onClick={() => toggleConfirm({ name: c.name, hex: c.hex })}
-                        className={`rounded-2xl border-2 border-primary p-4 text-left shadow-[3px_3px_0_0_var(--primary)] ${
+                        className={`relative rounded-2xl border-2 border-primary p-4 text-left shadow-[3px_3px_0_0_var(--primary)] ${
                           active ? "bg-primary text-card" : "bg-card text-primary"
                         }`}
                       >
-                        <div
-                          className="mb-2 h-10 w-full rounded-lg border-2 border-primary"
-                          style={{ background: c.hex }}
-                        />
-                        <div className="text-sm font-semibold">{c.name}</div>
-                        <div className={`text-xs font-mono ${active ? "text-card/80" : "text-primary/60"}`}>
-                          {c.hex}
-                        </div>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleConfirm({ name: c.name, hex: c.hex })}
+                          className="block w-full text-left"
+                        >
+                          <div
+                            className="mb-2 h-10 w-full rounded-lg border-2 border-primary"
+                            style={{ background: c.hex }}
+                          />
+                          <div className="text-sm font-semibold">{c.name}</div>
+                          <div
+                            className={`text-xs font-mono ${active ? "text-card/80" : "text-primary/60"}`}
+                          >
+                            {c.hex}
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          aria-label="移除候选色"
+                          title="移除候选色"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setCandidates((prev) => {
+                              const next = prev.filter(
+                                (x) => !(x.hex.toUpperCase() === c.hex.toUpperCase() && x.source === c.source),
+                              )
+                              patchDraft({ baseColorCandidates: next satisfies BaseColorCandidate[] })
+                              return next
+                            })
+                            setConfirmed((prev) => {
+                              const next = prev.filter((x) => x.hex.toUpperCase() !== c.hex.toUpperCase())
+                              patchDraft({ confirmedBaseColors: next })
+                              return next
+                            })
+                          }}
+                          className={`absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full border-2 border-primary shadow-[2px_2px_0_0_var(--primary)] ${
+                            active ? "bg-card text-primary" : "bg-primary text-card"
+                          }`}
+                        >
+                          ×
+                        </button>
+                      </div>
                     )
                   })}
                 </div>

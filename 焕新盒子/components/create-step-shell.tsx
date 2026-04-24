@@ -13,9 +13,10 @@ type Props = {
   prevHref?: string
   nextHref?: string
   nextGuard?: (draft: Draft) => { ok: boolean; missing?: string }
+  hideReset?: boolean
 }
 
-export function CreateStepShell({ step, title, children, prevHref, nextHref, nextGuard }: Props) {
+export function CreateStepShell({ step, title, children, prevHref, nextHref, nextGuard, hideReset }: Props) {
   const router = useRouter()
   const [draft, setDraft] = useState<Draft | null>(null)
 
@@ -99,17 +100,19 @@ export function CreateStepShell({ step, title, children, prevHref, nextHref, nex
         </div>
 
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              clearDraft()
-              setDraft(loadDraft())
-              router.replace("/create/upload")
-            }}
-            className="rounded-full border-2 border-primary bg-card px-5 py-2 text-sm font-semibold text-primary/70 shadow-[3px_3px_0_0_var(--primary)] hover:text-primary"
-          >
-            全部重置
-          </button>
+          {!hideReset && (
+            <button
+              type="button"
+              onClick={() => {
+                clearDraft()
+                setDraft(loadDraft())
+                router.replace("/create/upload")
+              }}
+              className="rounded-full border-2 border-primary bg-card px-5 py-2 text-sm font-semibold text-primary/70 shadow-[3px_3px_0_0_var(--primary)] hover:text-primary"
+            >
+              全部重置
+            </button>
+          )}
 
           {nextHref ? (
             <button

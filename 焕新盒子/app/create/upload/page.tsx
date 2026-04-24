@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { upload } from "@vercel/blob/client"
 import { CreateStepShell } from "@/components/create-step-shell"
 import { PhotoUploader } from "@/components/photo-uploader"
@@ -20,17 +20,34 @@ function makeUniqueUploadPathname(fileName: string) {
 
 export default function UploadStepPage() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  const [previewMode, setPreviewMode] = useState<"remote" | "local">("remote")
   const [uploading, setUploading] = useState(false)
   const [uploadPercent, setUploadPercent] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  const photoUrlRef = useRef<string | null>(null)
+  const previewModeRef = useRef<"remote" | "local">("remote")
+
+  useEffect(() => {
+    photoUrlRef.current = photoUrl
+  }, [photoUrl])
+
+  useEffect(() => {
+    previewModeRef.current = previewMode
+  }, [previewMode])
 
   useEffect(() => {
     const syncFromDraft = () => {
       const d = loadDraft()
       if (!d.photoBlobUrl) {
         setPhotoUrl(null)
+        setPreviewMode("remote")
         return
       }
+      // Keep local objectURL preview (fast) during the same session.
+      // After refresh/revisit, we fall back to remote proxy preview from draft.
+      if (previewModeRef.current === "local" && photoUrlRef.current?.startsWith("blob:")) return
+      setPreviewMode("remote")
       setPhotoUrl(blobUrlToProxyPreviewUrl(d.photoBlobUrl))
     }
 
@@ -54,6 +71,7 @@ export default function UploadStepPage() {
           onChange={(url) => {
             // 仅用于本地预览；真正可跨刷新/跨路由的 URL 由上传接口返回后写入 draft
             setPhotoUrl(url)
+            if (url?.startsWith("blob:")) setPreviewMode("local")
           }}
           onFileSelected={async (file) => {
             setError(null)
@@ -66,7 +84,7 @@ export default function UploadStepPage() {
                 onUploadProgress: (p) => setUploadPercent(Math.round(p.percentage)),
               })
               patchDraft({ photoBlobUrl: blob.url })
-              setPhotoUrl(blobUrlToProxyPreviewUrl(blob.url))
+              // Don't switch preview to remote proxy immediately; keep local preview fast.
             } catch (e) {
               const msg = e instanceof Error ? e.message : "upload_failed"
               setError(`上传失败：${msg}`)
@@ -78,6 +96,7 @@ export default function UploadStepPage() {
           onUseSample={() => {
             setError(null)
             setPhotoUrl("/sample-desk.jpg")
+            setPreviewMode("remote")
             patchDraft({ photoBlobUrl: "/sample-desk.jpg" })
           }}
         />
