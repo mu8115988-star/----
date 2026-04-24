@@ -9,6 +9,10 @@ function toBlobPathname(input: string): string {
   return input.replace(/^\//, "")
 }
 
+async function sleep(ms: number) {
+  await new Promise((r) => setTimeout(r, ms))
+}
+
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url)
@@ -19,10 +23,33 @@ export async function GET(req: Request) {
       return Response.json({ error: "missing_pathname" }, { status: 400 })
     }
 
-    const result = await get(pathname, {
-      access: "private",
-      ifNoneMatch: req.headers.get("if-none-match") ?? undefined,
-    })
+    // Private blob reads can be flaky on some networks; retry a couple times.
+    const ifNoneMatch = req.headers.get("if-none-match") ?? undefined
+    let lastErr: unknown = null
+    let result:
+      | Awaited<ReturnType<typeof get>>
+      | null
+      | undefined = undefined
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        result = await get(pathname, { access: "private", ifNoneMatch })
+        break
+      } catch (e) {
+        lastErr = e
+        // Backoff: 0ms, 250ms, 750ms
+        const delay = attempt === 0 ? 0 : attempt === 1 ? 250 : 750
+        if (delay) await sleep(delay)
+      }
+    }
+
+    if (!result && lastErr) {
+      const message = lastErr instanceof Error ? lastErr.message : "unknown_error"
+      return Response.json(
+        { error: "blob_fetch_failed", message, pathname },
+        { status: 500 },
+      )
+    }
 
     if (!result) {
       return new Response("Not found", { status: 404 })

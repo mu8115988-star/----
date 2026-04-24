@@ -68,10 +68,21 @@ function suggestTextureName(hex: string) {
 }
 
 async function fetchImageBitmap(src: string) {
-  const res = await fetch(src, { cache: "no-cache" })
-  if (!res.ok) throw new Error(`image_fetch_failed_${res.status}`)
-  const blob = await res.blob()
-  return await createImageBitmap(blob)
+  let lastErr: unknown = null
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(src, { cache: "no-cache" })
+      if (!res.ok) throw new Error(`image_fetch_failed_${res.status}`)
+      const blob = await res.blob()
+      return await createImageBitmap(blob)
+    } catch (e) {
+      lastErr = e
+      const delay = attempt === 0 ? 0 : attempt === 1 ? 200 : 600
+      if (delay) await new Promise((r) => setTimeout(r, delay))
+    }
+  }
+  const msg = lastErr instanceof Error ? lastErr.message : "image_fetch_failed"
+  throw new Error(msg)
 }
 
 function pickTopColorsFromBitmap(bitmap: ImageBitmap, maxColors = 3): string[] {
