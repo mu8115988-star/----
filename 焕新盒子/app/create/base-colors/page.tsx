@@ -1,60 +1,382 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { CreateStepShell } from "@/components/create-step-shell"
 import type { BaseColor } from "@/lib/draft"
-import { loadDraft, patchDraft } from "@/lib/draft"
+import { loadDraft, patchDraft, subscribeDraftUpdated } from "@/lib/draft"
 
-const PLACEHOLDER_COLORS: BaseColor[] = [
-  { name: "奶油墙白", hex: "#EEE4D0" },
-  { name: "红棕木纹", hex: "#8B5A3C" },
-  { name: "雾橄榄绿", hex: "#6A7A58" },
+type CandidateColor = BaseColor & { source: "auto" | "pick" | "preset" }
+
+const PRESET_COLORS: BaseColor[] = [
+  { name: "暖白墙面", hex: "#EEE4D0" },
+  { name: "冷白墙面", hex: "#EEF2F6" },
+  { name: "浅木地板", hex: "#C8A47E" },
+  { name: "深木地板", hex: "#7B4F33" },
+  { name: "浅灰墙面", hex: "#CFCFD4" },
+  { name: "深灰柜体", hex: "#4F4F55" },
 ]
 
+const TEXTURE_NAME_SEEDS: BaseColor[] = [
+  { name: "奶油白", hex: "#EEE4D0" },
+  { name: "雾灰白", hex: "#EEF2F6" },
+  { name: "浅木色", hex: "#C8A47E" },
+  { name: "红棕木色", hex: "#8B5A3C" },
+  { name: "鼠尾草绿", hex: "#7A8C72" },
+  { name: "雾橄榄绿", hex: "#6A7A58" },
+  { name: "石墨灰", hex: "#4F4F55" },
+]
+
+function blobUrlToProxyPreviewUrl(url: string): string {
+  if (!url.startsWith("http://") && !url.startsWith("https://")) return url
+  return `/api/blob?url=${encodeURIComponent(url)}`
+}
+
+function clamp(n: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, n))
+}
+
+function hexFromRgb(r: number, g: number, b: number) {
+  const to = (x: number) => x.toString(16).padStart(2, "0")
+  return `#${to(clamp(Math.round(r), 0, 255))}${to(clamp(Math.round(g), 0, 255))}${to(clamp(Math.round(b), 0, 255))}`.toUpperCase()
+}
+
+function rgbFromHex(hex: string) {
+  const h = hex.replace("#", "").trim()
+  const v = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16)
+  return { r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255 }
+}
+
+function dist2(a: { r: number; g: number; b: number }, b: { r: number; g: number; b: number }) {
+  const dr = a.r - b.r
+  const dg = a.g - b.g
+  const db = a.b - b.b
+  return dr * dr + dg * dg + db * db
+}
+
+function suggestTextureName(hex: string) {
+  const rgb = rgbFromHex(hex)
+  let best = TEXTURE_NAME_SEEDS[0]
+  let bestD = Number.POSITIVE_INFINITY
+  for (const seed of TEXTURE_NAME_SEEDS) {
+    const d = dist2(rgb, rgbFromHex(seed.hex))
+    if (d < bestD) {
+      best = seed
+      bestD = d
+    }
+  }
+  return best.name
+}
+
+async function fetchImageBitmap(src: string) {
+  const res = await fetch(src, { cache: "no-cache" })
+  if (!res.ok) throw new Error(`image_fetch_failed_${res.status}`)
+  const blob = await res.blob()
+  return await createImageBitmap(blob)
+}
+
+function pickTopColorsFromBitmap(bitmap: ImageBitmap, maxColors = 3): string[] {
+  const target = 160
+  const scale = Math.min(1, target / Math.max(bitmap.width, bitmap.height))
+  const w = Math.max(1, Math.round(bitmap.width * scale))
+  const h = Math.max(1, Math.round(bitmap.height * scale))
+
+  const canvas = document.createElement("canvas")
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })
+  if (!ctx) throw new Error("canvas_ctx_missing")
+
+  ctx.drawImage(bitmap, 0, 0, w, h)
+  const { data } = ctx.getImageData(0, 0, w, h)
+
+  // Quantize RGB into buckets (4 bits each -> 4096 buckets).
+  const counts = new Map<number, number>()
+  const step = 4 // sample every N pixels (stride)
+  for (let y = 0; y < h; y += step) {
+    for (let x = 0; x < w; x += step) {
+      const i = (y * w + x) * 4
+      const a = data[i + 3]
+      if (a < 200) continue
+      const r = data[i]
+      const g = data[i + 1]
+      const b = data[i + 2]
+
+      // Filter out near-white / near-black extremes a bit.
+      const max = Math.max(r, g, b)
+      const min = Math.min(r, g, b)
+      const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+      const sat = max === 0 ? 0 : (max - min) / max
+      if (lum > 0.97 && sat < 0.15) continue
+      if (lum < 0.04 && sat < 0.2) continue
+
+      const rq = r >> 4
+      const gq = g >> 4
+      const bq = b >> 4
+      const key = (rq << 8) | (gq << 4) | bq
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+  }
+
+  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k)
+  const picked: { r: number; g: number; b: number }[] = []
+
+  for (const key of sorted) {
+    const rq = (key >> 8) & 0x0f
+    const gq = (key >> 4) & 0x0f
+    const bq = key & 0x0f
+    const rgb = { r: rq * 16 + 8, g: gq * 16 + 8, b: bq * 16 + 8 }
+
+    // ensure separation (avoid near-duplicates)
+    const tooClose = picked.some((p) => dist2(p, rgb) < 26 * 26)
+    if (tooClose) continue
+
+    picked.push(rgb)
+    if (picked.length >= maxColors) break
+  }
+
+  return picked.map((p) => hexFromRgb(p.r, p.g, p.b))
+}
+
 export default function BaseColorsStepPage() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const bitmapRef = useRef<ImageBitmap | null>(null)
+
+  const [photoSrc, setPhotoSrc] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [extractError, setExtractError] = useState<string | null>(null)
+  const [candidates, setCandidates] = useState<CandidateColor[]>([])
   const [confirmed, setConfirmed] = useState<BaseColor[]>([])
 
   useEffect(() => {
-    const d = loadDraft()
-    setConfirmed(d.confirmedBaseColors ?? [])
+    const syncFromDraft = () => {
+      const d = loadDraft()
+      setConfirmed(d.confirmedBaseColors ?? [])
+      setPhotoSrc(d.photoBlobUrl ? blobUrlToProxyPreviewUrl(d.photoBlobUrl) : null)
+    }
+    syncFromDraft()
+    return subscribeDraftUpdated(syncFromDraft)
   }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    async function run() {
+      if (!photoSrc) {
+        setCandidates([])
+        setExtractError(null)
+        return
+      }
+      setLoading(true)
+      setExtractError(null)
+      try {
+        const bitmap = await fetchImageBitmap(photoSrc)
+        if (cancelled) return
+        bitmapRef.current = bitmap
+
+        const autoHexes = pickTopColorsFromBitmap(bitmap, 3)
+        const autoCandidates: CandidateColor[] = autoHexes.map((hex) => ({
+          hex,
+          name: suggestTextureName(hex),
+          source: "auto",
+        }))
+        setCandidates(autoCandidates)
+
+        // Draw a scaled preview canvas for click-to-pick
+        const canvas = canvasRef.current
+        if (canvas) {
+          const maxW = 720
+          const ratio = bitmap.width / bitmap.height
+          const w = Math.min(maxW, bitmap.width)
+          const h = Math.round(w / ratio)
+          canvas.width = w
+          canvas.height = h
+          const ctx = canvas.getContext("2d")
+          if (ctx) ctx.drawImage(bitmap, 0, 0, w, h)
+        }
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : "extract_failed"
+        setExtractError(msg)
+        setCandidates([])
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    run()
+    return () => {
+      cancelled = true
+    }
+  }, [photoSrc])
+
+  const toggleConfirm = (c: BaseColor) => {
+    const exists = confirmed.some((x) => x.hex.toUpperCase() === c.hex.toUpperCase())
+    const next = exists
+      ? confirmed.filter((x) => x.hex.toUpperCase() !== c.hex.toUpperCase())
+      : [...confirmed, c].slice(0, 3)
+    setConfirmed(next)
+    patchDraft({ confirmedBaseColors: next })
+  }
 
   const canNext = useMemo(() => confirmed.length > 0 && confirmed.length <= 3, [confirmed.length])
 
   return (
     <CreateStepShell
       step="base-colors"
-      title="Step 2 / 底色校正（占位）"
+      title="Step 2 / 底色校正"
       prevHref="/create/upload"
       nextHref="/create/intent"
       nextGuard={() => ({
         ok: canNext,
-        missing: "请先确认 1–3 个底色（第 3 步会替换成从图片提取 Top3 + 可校正）。",
+        missing: "请先确认 1–3 个环境底色（不可移动色）。",
       })}
     >
       <div className="space-y-4">
         <p className="text-sm text-primary/70">
-          第 1 步这里先用“占位底色”模拟确认底色，验证：守门 + 刷新不丢 + 上一步/下一步不可跳过。
+          我们会自动从照片里提取 1–3 个“不可移动底色”（墙面 / 地板 / 大柜等）。你也可以点击图片取色，或手动校正颜色与命名。
         </p>
 
-        <div className="grid gap-3 sm:grid-cols-3">
-          {PLACEHOLDER_COLORS.map((c) => (
-            <button
-              key={c.hex}
-              type="button"
-              onClick={() => {
-                const exists = confirmed.some((x) => x.hex === c.hex)
-                const next = exists ? confirmed.filter((x) => x.hex !== c.hex) : [...confirmed, c].slice(0, 3)
-                setConfirmed(next)
-                patchDraft({ confirmedBaseColors: next })
-              }}
-              className="rounded-2xl border-2 border-primary bg-card p-4 text-left shadow-[3px_3px_0_0_var(--primary)]"
-            >
-              <div className="mb-2 h-10 w-full rounded-lg border-2 border-primary" style={{ background: c.hex }} />
-              <div className="text-sm font-semibold text-primary">{c.name}</div>
-              <div className="text-xs font-mono text-primary/60">{c.hex}</div>
-            </button>
-          ))}
+        {!photoSrc ? (
+          <div className="rounded-xl border border-primary/20 bg-secondary/40 p-4 text-sm text-primary/70">
+            还没有图片。请回到上一步先上传一张照片。
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="rounded-2xl border-2 border-primary bg-card p-3 shadow-[3px_3px_0_0_var(--primary)]">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <div className="text-sm font-semibold text-primary">点击图片取色（吸管）</div>
+                {loading ? (
+                  <div className="text-xs text-primary/60">正在提取候选底色…</div>
+                ) : extractError ? (
+                  <div className="text-xs text-coral">提取失败，已启用兜底预设</div>
+                ) : (
+                  <div className="text-xs text-primary/60">已生成候选（可校正）</div>
+                )}
+              </div>
+              <canvas
+                ref={canvasRef}
+                onClick={(e) => {
+                  const canvas = canvasRef.current
+                  const bitmap = bitmapRef.current
+                  if (!canvas || !bitmap) return
+                  const rect = canvas.getBoundingClientRect()
+                  const cx = clamp((e.clientX - rect.left) / rect.width, 0, 1)
+                  const cy = clamp((e.clientY - rect.top) / rect.height, 0, 1)
+
+                  // sample from original bitmap via a tiny offscreen canvas
+                  const sx = Math.round(cx * (bitmap.width - 1))
+                  const sy = Math.round(cy * (bitmap.height - 1))
+                  const off = document.createElement("canvas")
+                  off.width = 1
+                  off.height = 1
+                  const ctx = off.getContext("2d", { willReadFrequently: true })
+                  if (!ctx) return
+                  ctx.drawImage(bitmap, sx, sy, 1, 1, 0, 0, 1, 1)
+                  const { data } = ctx.getImageData(0, 0, 1, 1)
+                  const hex = hexFromRgb(data[0], data[1], data[2])
+                  const picked: CandidateColor = { hex, name: suggestTextureName(hex), source: "pick" }
+
+                  setCandidates((prev) => {
+                    const exists = prev.some((p) => p.hex.toUpperCase() === picked.hex.toUpperCase())
+                    return exists ? prev : [picked, ...prev].slice(0, 8)
+                  })
+                }}
+                className="h-auto w-full rounded-xl border-2 border-primary"
+              />
+              <div className="mt-2 text-xs text-primary/60">
+                提示：尽量点击墙面 / 地板 / 大柜等“大面积区域”，避免小物件与高光反射点。
+              </div>
+            </div>
+
+            <div className="rounded-2xl border-2 border-primary bg-card p-4 shadow-[3px_3px_0_0_var(--primary)]">
+              <div className="mb-3 flex items-center justify-between">
+                <div className="text-sm font-semibold text-primary">
+                  候选底色 {candidates.length ? "（自动 + 你取色）" : "（兜底预设）"}
+                </div>
+                <div className="text-xs text-primary/60">点击卡片可加入/移除确认（最多 3 个）</div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                {(candidates.length ? candidates : PRESET_COLORS.map((c) => ({ ...c, source: "preset" as const }))).map(
+                  (c) => {
+                    const active = confirmed.some((x) => x.hex.toUpperCase() === c.hex.toUpperCase())
+                    return (
+                      <button
+                        key={`${c.hex}-${c.source}`}
+                        type="button"
+                        onClick={() => toggleConfirm({ name: c.name, hex: c.hex })}
+                        className={`rounded-2xl border-2 border-primary p-4 text-left shadow-[3px_3px_0_0_var(--primary)] ${
+                          active ? "bg-primary text-card" : "bg-card text-primary"
+                        }`}
+                      >
+                        <div
+                          className="mb-2 h-10 w-full rounded-lg border-2 border-primary"
+                          style={{ background: c.hex }}
+                        />
+                        <div className="text-sm font-semibold">{c.name}</div>
+                        <div className={`text-xs font-mono ${active ? "text-card/80" : "text-primary/60"}`}>
+                          {c.hex}
+                        </div>
+                      </button>
+                    )
+                  },
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="rounded-2xl border-2 border-primary bg-card p-4 shadow-[3px_3px_0_0_var(--primary)]">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="text-sm font-semibold text-primary">已确认（1–3 个）</div>
+            <div className="text-xs text-primary/60">可手动改名/改色</div>
+          </div>
+
+          {confirmed.length === 0 ? (
+            <div className="text-sm text-primary/60">还未确认底色。请从上面的候选中选择 1–3 个。</div>
+          ) : (
+            <div className="space-y-3">
+              {confirmed.map((c, idx) => (
+                <div
+                  key={`${c.hex}-${idx}`}
+                  className="flex flex-col gap-3 rounded-xl border border-primary/20 bg-secondary/30 p-3 sm:flex-row sm:items-center"
+                >
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="color"
+                      value={c.hex}
+                      onChange={(e) => {
+                        const hex = e.target.value.toUpperCase()
+                        const next = confirmed.map((x, i) => (i === idx ? { ...x, hex } : x))
+                        setConfirmed(next)
+                        patchDraft({ confirmedBaseColors: next })
+                      }}
+                      className="h-9 w-12 cursor-pointer rounded-md border-2 border-primary bg-card"
+                      aria-label="选择颜色"
+                    />
+                    <div className="text-xs font-mono text-primary/70">{c.hex}</div>
+                  </div>
+
+                  <input
+                    value={c.name}
+                    onChange={(e) => {
+                      const name = e.target.value
+                      const next = confirmed.map((x, i) => (i === idx ? { ...x, name } : x))
+                      setConfirmed(next)
+                      patchDraft({ confirmedBaseColors: next })
+                    }}
+                    className="w-full rounded-lg border-2 border-primary bg-card px-3 py-2 text-sm text-primary shadow-[2px_2px_0_0_var(--primary)] outline-none"
+                    placeholder="例如：奶油白 / 红棕木色 / 雾橄榄绿…"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => toggleConfirm(c)}
+                    className="rounded-full border-2 border-primary bg-card px-4 py-2 text-sm font-semibold text-primary shadow-[2px_2px_0_0_var(--primary)]"
+                  >
+                    移除
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="rounded-xl border border-primary/20 bg-secondary/40 p-4 text-sm text-primary/70">
