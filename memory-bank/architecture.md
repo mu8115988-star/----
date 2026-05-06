@@ -1,49 +1,118 @@
 # architecture.md
 
+## 开发流程约定（强制）
+
+**在编写或修改 `焕新盒子/` 下任何代码之前，你必须完整阅读：**
+
+1. `memory-bank/architecture.md`（本文件：目录、数据流、文件职责、已知坑）
+2. `memory-bank/design-document.md`（产品 PRD：必做/不做、文案与业务规则）
+
+**每完成一个重大功能或里程碑之后，你必须更新：**
+
+- `memory-bank/architecture.md` — 同步文件职责、路由状态、数据契约、架构决策与排错备注（若本文件未反映现状，视为文档欠债）。
+
+**建议同步（非强制但强烈推荐）：**
+
+- `memory-bank/progress.md` — 记录完成内容、验收方式、关键提交
+- `memory-bank/implementation-plan.md` — 勾选或标注对应 Step 的完成情况与缺口
+
+人机协作提示：若在 Cursor 中开发，仓库内 `.cursor/rules/refresh-box-memory-bank.mdc` 会再次提醒上述约定。
+
+---
+
 ## 当前架构概览（MVP · 路线 B：Next.js 多路由步骤）
 
+**应用根目录**：`焕新盒子/`（Next.js App Router + TypeScript）。仓库根下另有 `memory-bank/` 存放单一事实来源文档。
+
 ### 核心原则
-- **前端负责体验与草稿**：多路由步骤页 + localStorage draft 保证刷新/返回不丢。
-- **后端负责“永远合规”**：后续 Step 5 会新增 Route Handlers（生成 + 强校验），确保永远返回合规的 3 套方案。
 
-### 关键目录与文件（现状）
+- **前端负责体验与草稿**：多路由步骤页 + `localStorage` draft，刷新与返回不丢关键字段。
+- **后端负责「永远合规」（计划中）**：Step 5 将引入生成用 Route Handlers + 强校验器；当前结果页仍多为静态示例数据。
 
-#### `焕新盒子/app/`
-- **作用**：Next.js App Router 的路由入口。
-- **说明**：landing 在 `焕新盒子/app/page.tsx`，主 CTA 直接进入 `/create/upload`。
+### 创建流程与数据流（简化）
 
-#### `焕新盒子/app/create/*/page.tsx`
-- **作用**：创建流程的 4 个步骤页（严格一步步，不能跳过）。
-- **当前状态**：占位实现，用于先验证“多路由 + 守门 + 草稿”机制；后续步骤会替换为真实上传/提色/生成。
-- **步骤**
-  - `焕新盒子/app/create/upload/page.tsx`：上传步骤（Vercel Blob 私有上传 + 代理预览）。
-  - `前端/app/create/base-colors/page.tsx`：底色步骤占位（临时选择 1–3 个底色，后续接 Top3 自动提取+校正）。
-  - `前端/app/create/intent/page.tsx`：意愿输入步骤（文本≤140 + 标签，占位但已写入 draft）。
-  - `前端/app/create/results/page.tsx`：结果步骤占位（临时“生成一次占位结果”，后续接 `/api/generate`）。
+```text
+/create/upload          → draft.photoBlobUrl（私有 Blob URL）
+        ↓
+/create/base-colors     → draft.baseColorCandidates, draft.confirmedBaseColors（1–3）
+        ↓
+/create/intent          → draft.intentText, draft.intentMoodTags
+        ↓
+/create/results         → 计划：draft.lastResults；现状：UI 多来自 lib/sample-data
+```
 
-#### `焕新盒子/app/history/page.tsx`
-- **作用**：历史记录页（占位）。
-- **后续**：Step 7 会实现 localStorage 保存最近 10 条记录，并支持“一键恢复到结果页”。
+图片展示：draft 存 Blob URL；**`<img src>` 使用** `GET /api/blob?url=…` **代理**，避免私有域名直连与 hydratation/刷新丢失预览。
 
-#### `焕新盒子/components/create-step-shell.tsx`
-- **作用**：步骤页通用壳组件。
-- **职责**
-  - 统一布局（标题、说明、上一步/下一步/重置）
-  - 守门逻辑：缺条件时自动 `replace` 回前一步
-  - 下一步按钮禁用与“缺什么”提示
+---
 
-#### `焕新盒子/lib/draft.ts`
-- **作用**：localStorage draft 的唯一读写入口。
-- **职责**
-  - `loadDraft/saveDraft/patchDraft/clearDraft`
-  - `canEnterStep`：定义每一步进入的最小条件（用于严格守门）
-  - `subscribeDraftUpdated`：订阅 draft 更新事件，使外层壳组件可实时刷新状态（避免“上传后必须刷新才能下一步”）
+## 关键文件与职责（按路径）
 
-### 图片存储与预览（Step 2 已验收通过）
-- **存储**：Vercel Blob（Private Store）
-- **上传**：`POST /api/upload`（`焕新盒子/app/api/upload/route.ts`）使用 `put(..., { access: "private" })`
-- **预览/读取**：`GET /api/blob`（`焕新盒子/app/api/blob/route.ts`）使用 `get(..., { access: "private" })` 流式返回图片
-- **前端策略**：
-  - draft 里保存的仍是 `photoBlobUrl`（私有 Blob URL）
-  - `<img>` 实际显示使用 `/api/blob?...` 代理 URL，保证“刷新后仍能预览”
+### 路由与页面 — `焕新盒子/app/`
 
+| 路径 | 作用 |
+|------|------|
+| `app/layout.tsx` | 全局布局、字体与主题挂载点 |
+| `app/page.tsx` | 落地页；主 CTA 进入 `/create/upload` |
+| `app/create/upload/page.tsx` | **Step 1**：客户端直传 Vercel Blob → `patchDraft({ photoBlobUrl })`；嵌入 `PhotoUploader` |
+| `app/create/base-colors/page.tsx` | **Step 2/3（计划 Step 3）**：自动提色、点击取色、确认 1–3 底色、写回 draft；含 hydration-safe 挂载读盘与 `imgDecodedKey` 逻辑 |
+| `app/create/intent/page.tsx` | **Step 3（计划 Step 4）**：≤140 字 + 多选氛围标签 → draft |
+| `app/create/results/page.tsx` | **Step 4（计划 Step 6）**：结果壳；内嵌 `PaletteShowcase`（当前仍为静态 `RECIPES`） |
+| `app/history/page.tsx` | **占位**；计划 Step 7：最近 10 条 + 恢复 draft 跳转 results |
+
+### API — `焕新盒子/app/api/`
+
+| 路径 | 作用 |
+|------|------|
+| `api/upload/route.ts` | 服务端 `put(..., { access: "private" })` 或使用客户端 upload 流程时的配合端点（以当前实现为准） |
+| `api/blob/route.ts` | 私有 Blob **代理**：`get` 流式输出图片供 `<img>` 与 `createImageBitmap` 使用 |
+
+### 组件 — `焕新盒子/components/`
+
+| 路径 | 作用 |
+|------|------|
+| `create-step-shell.tsx` | 步骤通用外壳：标题区、守门重定向、`nextGuard`、`subscribeDraftUpdated` 刷新下一步按钮 |
+| `photo-uploader.tsx` | 上传区：拖拽/选择、`object-contain` 预览、换一张、底部状态文案（不与画面重叠） |
+| `palette-showcase.tsx` | 结果 Tab + 对比卡片；数据源目前为 `RECIPES` |
+| `palette-card.tsx` | 单套方案卡片（palette / 指令 / 预算 / 复制区等） |
+| `base-color-detector.tsx` | **遗留/展示向**组件（旧 studio 风）；**主线底色逻辑以 `app/create/base-colors/page.tsx` 为准** |
+| `site-header.tsx`、`hero-canvas.tsx` | 营销/视觉区域 |
+| `create-studio.tsx` | 旧的一体化工作室演示；非创建流程主路径 |
+| `ui/*` | shadcn 风格 primitives；改动机一般随功能页，不在此逐一维护说明 |
+
+### 库与类型 — `焕新盒子/lib/`
+
+| 路径 | 作用 |
+|------|------|
+| `draft.ts` | **`Draft` 类型**、`STORAGE_KEY`、`loadDraft` / `patchDraft` / `clearDraft`、`canEnterStep`、`subscribeDraftUpdated` |
+| `sample-data.ts` | 静态 `RECIPES`、示例意图与检测色；**结果页占位数据** |
+| `utils.ts` | `cn()` 等与 shadcn 配套的通用工具 |
+
+### 文档 — `memory-bank/`（仓库根）
+
+| 路径 | 作用 |
+|------|------|
+| `design-document.md` | PRD：范围、规则、验收口径 |
+| `implementation-plan.md` | 分 Step 实施清单与验证测试 |
+| `tech-stack.md` | 技术选型 |
+| `architecture.md` | 本文件：架构 + **强制阅读习惯** |
+| `progress.md` | 按日期的里程碑与提交索引 |
+
+---
+
+## 实现状态与计划缺口（快照）
+
+| 计划块 | 状态 |
+|--------|------|
+| Step 1–2 多路由 + draft + Blob | 已交付 |
+| Step 3 底色提取与校正 | **主路径已交付**；`implementation-plan.md` §3.3 **预设色系**可后续补 |
+| Step 4 意愿 | 基本可用 |
+| Step 5 生成 API + 强校验 | **未接**；`lastResults` 待接线 |
+| Step 6–7 结果差异化 / 历史 | 部分 UI 有，`/history` 仍为占位 |
+
+---
+
+## 已知实现细节与坑位
+
+1. **不要在客户端组件的 `useState( () => loadDraft() )` Initializer 里读 localStorage** — 会与 SSR 首帧不一致导致 Hydration 报错；应首帧空值 + `useEffect` 同步。
+2. **不要用 `useEffect` 在 `photoSrc` 变化后无条件覆盖「已加载」** — 缓存图 `onLoad` 可能早于 effect，导致加载遮罩卡死；用 **decoded key** 或与 URL 绑定的 `key`。
+3. **`object-cover` + 固定 `aspect-ratio`** 会裁切竖图；产品向预览已改为 **`object-contain` + 视口高度上限**。

@@ -42,3 +42,29 @@
   - `e2dd22f`（私有 Blob 上传 + `/api/blob` 代理预览）
   - `1fb4883`（首页 CTA 简化）
   - `50dc5e9`（重置时同步清空上传预览）
+
+## 2026-05-06 — Step 3（底色候选提取 + 校正）闭环，并完成体验与稳定性修复
+
+> 供后续开发者快速对齐：**底色步骤已按 `implementation-plan.md` §3 的主线实现**；§3.3「识别失败 → 预设色系」仍属计划内增强（当前靠取色/重试/手动校正兜底）。
+
+### 功能与实现要点（Step 3）
+
+- **自动候选（Top3 语义）**：`app/create/base-colors/page.tsx` 内基于 canvas 的聚类 + 按簇权重与色相距选最多 3 色；质感名由 `TEXTURE_NAME_SEEDS` 就近匹配生成（非固定词典全表）。
+- **交互**：图片点击取色（吸管，`source: "pick"`）；候选卡片点选进入「已确认」1–3 个；已确认区可改 hex / 文案名；候选可删除；`baseColorCandidates` / `confirmedBaseColors` 写入 `draft`。
+- **与 Step 2 衔接**：预览统一走 `/api/blob?url=...`；底色页用已解码的 `<img>` 做 `createImageBitmap`，避免重复请求原图。
+- **提取跳过逻辑**：`extractKey === 0` 且 draft 里已有 `baseColorCandidates` 时跳过自动覆盖，避免刷新误冲掉用户数据。
+
+### 稳定性与框架行为（必读）
+
+- **Hydration**：首帧 `photoSrc` / `candidates` / `confirmed` 初值为空（与 SSR 一致），仅在 `useEffect` + `subscribeDraftUpdated` 中从 `loadDraft()` 恢复；避免「服务端无 localStorage vs 客户端有草稿」导致 Recoverable Error。
+- **图片 `onLoad` 竞态**：曾用 `useEffect` 在 `photoSrc` 变化后强行 `setImgLoaded(false)`，对缓存图会与先到的 `onLoad` 打架，导致遮罩永久盖住画面。现用 **`imgRequestKey` / `imgDecodedKey`**（`photoSrc#extractKey`）判定是否已解码，并对 `<img>` 使用稳定 **`key`**；`onError` 清空 decoded。
+- **预览裁切体验**：上传页 `components/photo-uploader.tsx` 与底色页预览改为 **`object-contain` + `max-h-[min(72vh,720px)]`**；上传页「已识别」条移至**图片下方**，不再叠图。
+
+### 验收结果（人工，产品方确认 Step 3 完成）
+
+- 上传后进底色：自动候选可出；确认 1–3 个可进入意愿；刷新底色数据不丢；取色与重试可用；整图预览不裁切（主观体验可接受）。
+
+### 文档与流程（本轮）
+
+- 更新 `memory-bank/architecture.md`：修正历史路径、补齐各文件职责与 Step 状态；新增**写代码前必读**与**里程碑后更新架构**的约定（并落 Cursor rule）。
+- 本轮相关提交（节选）：`5747f61`（hydration）、`a332b4a`/`3b74006`（存档点）、`13d0b34`（完整图 + 状态条位置）及更早已合入的底色提取链（如 `32c5546`、`2fda324` 等）。
