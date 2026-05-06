@@ -27,7 +27,18 @@ export const MOOD_TAGS = [
   { id: "retro", label: "复古", hint: "做旧、怀旧、岁月感" },
   { id: "lively", label: "活泼", hint: "撞色、跳跃、有趣" },
   { id: "quiet", label: "静谧", hint: "低饱和、安静、内省" },
+  /** 扩展氛围（产品侧有意多于 PRD 核心 5 项，便于细分表达；核心五项仍为表内前 5 个） */
+  { id: "cozy", label: "温柔", hint: "柔和、安抚、包裹感" },
+  { id: "clean", label: "清爽", hint: "干净、利落、少杂物感" },
+  { id: "warm", label: "暖调", hint: "偏暖色、亲近感" },
+  { id: "cool", label: "冷调", hint: "偏冷色、克制感" },
+  { id: "natural", label: "自然", hint: "原木、棉麻、低加工感" },
+  { id: "zen", label: "禅意", hint: "留白、克制、安静" },
+  { id: "playful", label: "俏皮", hint: "轻松、有趣、小惊喜" },
+  { id: "vintage", label: "旧物感", hint: "怀旧、岁月、手工感" },
 ] as const
+
+export type MoodTagId = (typeof MOOD_TAGS)[number]["id"]
 
 export const DETECTED_COLORS = [
   { name: "奶油墙白", hex: "#EEE4D0", role: "墙面基调" },

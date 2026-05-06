@@ -2,53 +2,45 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { CreateStepShell } from "@/components/create-step-shell"
-import { loadDraft, patchDraft } from "@/lib/draft"
-
-const MOODS = [
-  { id: "breath", label: "呼吸感" },
-  { id: "minimal", label: "极简" },
-  { id: "retro", label: "复古" },
-  { id: "lively", label: "活泼" },
-  { id: "quiet", label: "静谧" },
-  { id: "cozy", label: "温柔" },
-  { id: "clean", label: "清爽" },
-  { id: "warm", label: "暖调" },
-  { id: "cool", label: "冷调" },
-  { id: "natural", label: "自然" },
-  { id: "zen", label: "禅意" },
-  { id: "playful", label: "俏皮" },
-  { id: "vintage", label: "旧物感" },
-] as const
+import { loadDraft, patchDraft, subscribeDraftUpdated } from "@/lib/draft"
+import { MOOD_TAGS } from "@/lib/sample-data"
 
 export default function IntentStepPage() {
   const [text, setText] = useState("")
   const [moods, setMoods] = useState<string[]>([])
 
   useEffect(() => {
-    const d = loadDraft()
-    setText(d.intentText ?? "")
-    setMoods(d.intentMoodTags ?? [])
+    const sync = () => {
+      const d = loadDraft()
+      setText(d.intentText ?? "")
+      setMoods(d.intentMoodTags ?? [])
+    }
+    sync()
+    return subscribeDraftUpdated(sync)
   }, [])
 
-  const canNext = useMemo(() => text.trim().length > 0 || moods.length > 0, [moods.length, text])
+  const canNext = useMemo(
+    () => text.trim().length > 0 || moods.length > 0,
+    [moods.length, text],
+  )
 
   return (
     <CreateStepShell
       step="intent"
-      title="Step 3 / 意愿输入（占位）"
+      title="Step 3 / 意愿输入"
       prevHref="/create/base-colors"
       nextHref="/create/results"
       nextGuard={() => ({
         ok: canNext,
-        missing: "请写一句话或选择至少 1 个标签。",
+        missing: "请写一句话或选择至少 1 个氛围标签。",
       })}
     >
       <div className="space-y-4">
         <p className="text-sm text-primary/70">
-          第 1 步这里重点验证：输入内容写入 localStorage draft，刷新/跨路由不会丢。
+          用文字、用标签、或两者一起都可以。若同时填写，后续生成会以文字为主、标签为辅。
         </p>
 
-        <label className="block text-sm font-semibold text-primary">一句话（≤140 字）</label>
+        <label className="block text-sm font-semibold text-primary">一句话（≤140 字，可选）</label>
         <textarea
           value={text}
           maxLength={140}
@@ -63,14 +55,18 @@ export default function IntentStepPage() {
         <div className="text-xs text-primary/60">{text.length} / 140</div>
 
         <div>
-          <div className="mb-2 text-sm font-semibold text-primary">或者选标签（可多选）</div>
+          <div className="mb-2 text-sm font-semibold text-primary">氛围标签（可多选，可选）</div>
+          <p className="mb-2 text-xs text-primary/55">
+            标签在 PRD 核心五项基础上已扩展，便于细分表达；任选其一即可与文字组合。
+          </p>
           <div className="flex flex-wrap gap-2">
-            {MOODS.map((m) => {
+            {MOOD_TAGS.map((m) => {
               const active = moods.includes(m.id)
               return (
                 <button
                   key={m.id}
                   type="button"
+                  title={m.hint}
                   onClick={() => {
                     const next = active ? moods.filter((x) => x !== m.id) : [...moods, m.id]
                     setMoods(next)
@@ -88,10 +84,9 @@ export default function IntentStepPage() {
         </div>
 
         <div className="rounded-xl border border-primary/20 bg-secondary/40 p-4 text-sm text-primary/70">
-          验收点：刷新本页后，文本与标签仍然存在。
+          提示：仅空格不算有效文字；至少填「有内容的文字」或「1 个标签」才能继续。
         </div>
       </div>
     </CreateStepShell>
   )
 }
-

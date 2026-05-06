@@ -16,6 +16,14 @@ const MOOD_COLORS: Record<string, string> = {
   retro: "var(--coral)",
   lively: "var(--butter)",
   quiet: "var(--lilac)",
+  cozy: "var(--lilac)",
+  clean: "var(--mint)",
+  warm: "var(--butter)",
+  cool: "var(--sky)",
+  natural: "var(--mint)",
+  zen: "var(--sky)",
+  playful: "var(--coral)",
+  vintage: "var(--butter)",
 }
 
 export function IntentComposer({
@@ -72,7 +80,7 @@ export function IntentComposer({
                     ? "-translate-y-0.5 text-primary shadow-[4px_4px_0_0_var(--primary)]"
                     : "bg-card text-primary/80 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_var(--primary)]"
                 }`}
-                style={active ? { background: MOOD_COLORS[tag.id] } : undefined}
+                style={active ? { background: MOOD_COLORS[tag.id] ?? "var(--lilac)" } : undefined}
                 title={tag.hint}
               >
                 #{tag.label}

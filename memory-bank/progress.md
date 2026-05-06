@@ -68,3 +68,21 @@
 
 - 更新 `memory-bank/architecture.md`：修正历史路径、补齐各文件职责与 Step 状态；新增**写代码前必读**与**里程碑后更新架构**的约定（并落 Cursor rule）。
 - 本轮相关提交（节选）：`5747f61`（hydration）、`a332b4a`/`3b74006`（存档点）、`13d0b34`（完整图 + 状态条位置）及更早已合入的底色提取链（如 `32c5546`、`2fda324` 等）。
+
+## 2026-05-06 — Step 4（意愿输入）按实施计划 §4 收尾
+
+### 完成内容
+
+- **`MOOD_TAGS` 单一数据源**：`焕新盒子/lib/sample-data.ts` 收录 PRD 核心 5 项 + 扩展标签（含 `hint`）；导出类型 `MoodTagId`。
+- **`/create/intent`**：改用 `MOOD_TAGS`；标题改为「Step 3 / 意愿输入」；用户向说明与「文字优先、标签为辅」提示；`subscribeDraftUpdated` 与其它步骤一致可实时同步草稿；`canNext` 仍为「trim 后非空文字 **或** ≥1 标签」。
+- **`create-step-shell`**：默认副文案改为面向用户的草稿说明；支持可选 `description` 覆盖。
+- **`intent-composer`**（旧 studio）：补齐扩展标签的 `MOOD_COLORS` 与 fallback。
+- **文档**：`design-document.md` §4.2、`implementation-plan.md` §4.1、`architecture.md` 与标签策略对齐。
+
+### 验收结果（人工）
+
+- 见下方「Step 4 验收清单」（对用户复述同一套即可）。
+
+### 相关提交
+
+- （本次合入后由 `git log -1` 填写哈希）

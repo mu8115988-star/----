@@ -9,6 +9,8 @@ import { canEnterStep, clearDraft, loadDraft, subscribeDraftUpdated } from "@/li
 type Props = {
   step: CreateStep
   title: string
+  /** 标题下的说明；省略则用简短默认文案（面向用户，非开发占位） */
+  description?: string
   children: React.ReactNode
   prevHref?: string
   nextHref?: string
@@ -16,7 +18,19 @@ type Props = {
   hideReset?: boolean
 }
 
-export function CreateStepShell({ step, title, children, prevHref, nextHref, nextGuard, hideReset }: Props) {
+const DEFAULT_SHELL_DESCRIPTION =
+  "每一步的输入会保存在本机草稿里，刷新或稍后返回仍保留。请完成本页后进入下一步。"
+
+export function CreateStepShell({
+  step,
+  title,
+  description,
+  children,
+  prevHref,
+  nextHref,
+  nextGuard,
+  hideReset,
+}: Props) {
   const router = useRouter()
   const [draft, setDraft] = useState<Draft | null>(null)
 
@@ -66,9 +80,7 @@ export function CreateStepShell({ step, title, children, prevHref, nextHref, nex
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-primary/60">create</p>
           <h1 className="mt-2 font-display text-3xl text-primary">{title}</h1>
-          <p className="mt-2 text-sm text-primary/60">
-            这是第 1 步的“路由 + 守门 + 草稿”骨架，用于验证流程不丢数据。后续步骤会替换为真实上传/取色/生成。
-          </p>
+          <p className="mt-2 text-sm text-primary/60">{description ?? DEFAULT_SHELL_DESCRIPTION}</p>
         </div>
         <Link href="/history" className="text-sm underline text-primary/70 hover:text-primary">
           历史记录

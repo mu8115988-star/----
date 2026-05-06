@@ -55,7 +55,7 @@
 | `app/page.tsx` | 落地页；主 CTA 进入 `/create/upload` |
 | `app/create/upload/page.tsx` | **Step 1**：客户端直传 Vercel Blob → `patchDraft({ photoBlobUrl })`；嵌入 `PhotoUploader` |
 | `app/create/base-colors/page.tsx` | **Step 2/3（计划 Step 3）**：自动提色、点击取色、确认 1–3 底色、写回 draft；含 hydration-safe 挂载读盘与 `imgDecodedKey` 逻辑 |
-| `app/create/intent/page.tsx` | **Step 3（计划 Step 4）**：≤140 字 + 多选氛围标签 → draft |
+| `app/create/intent/page.tsx` | **Step 3（实施计划 §4）**：≤140 字 + 多选氛围标签 → `draft.intentText` / `draft.intentMoodTags`；标签列表为 `lib/sample-data.ts` 的 `MOOD_TAGS`（核心 5 + 扩展）；`subscribeDraftUpdated` 同步草稿 |
 | `app/create/results/page.tsx` | **Step 4（计划 Step 6）**：结果壳；内嵌 `PaletteShowcase`（当前仍为静态 `RECIPES`） |
 | `app/history/page.tsx` | **占位**；计划 Step 7：最近 10 条 + 恢复 draft 跳转 results |
 
@@ -70,7 +70,7 @@
 
 | 路径 | 作用 |
 |------|------|
-| `create-step-shell.tsx` | 步骤通用外壳：标题区、守门重定向、`nextGuard`、`subscribeDraftUpdated` 刷新下一步按钮 |
+| `create-step-shell.tsx` | 步骤通用外壳：标题区、可选 `description`、守门重定向、`nextGuard`、`subscribeDraftUpdated` 刷新下一步按钮 |
 | `photo-uploader.tsx` | 上传区：拖拽/选择、`object-contain` 预览、换一张、底部状态文案（不与画面重叠） |
 | `palette-showcase.tsx` | 结果 Tab + 对比卡片；数据源目前为 `RECIPES` |
 | `palette-card.tsx` | 单套方案卡片（palette / 指令 / 预算 / 复制区等） |
@@ -84,7 +84,7 @@
 | 路径 | 作用 |
 |------|------|
 | `draft.ts` | **`Draft` 类型**、`STORAGE_KEY`、`loadDraft` / `patchDraft` / `clearDraft`、`canEnterStep`、`subscribeDraftUpdated` |
-| `sample-data.ts` | 静态 `RECIPES`、示例意图与检测色；**结果页占位数据** |
+| `sample-data.ts` | 静态 `RECIPES`、`MOOD_TAGS`（意愿标签单一数据源）、示例意图与检测色；**结果页占位数据** |
 | `utils.ts` | `cn()` 等与 shadcn 配套的通用工具 |
 
 ### 文档 — `memory-bank/`（仓库根）
@@ -105,7 +105,7 @@
 |--------|------|
 | Step 1–2 多路由 + draft + Blob | 已交付 |
 | Step 3 底色提取与校正 | **主路径已交付**；`implementation-plan.md` §3.3 **预设色系**可后续补 |
-| Step 4 意愿 | 基本可用 |
+| Step 4 意愿（§4） | **已交付**：`/create/intent` 与 `MOOD_TAGS`、草稿同步；生成仍待 Step 5 |
 | Step 5 生成 API + 强校验 | **未接**；`lastResults` 待接线 |
 | Step 6–7 结果差异化 / 历史 | 部分 UI 有，`/history` 仍为占位 |
 
