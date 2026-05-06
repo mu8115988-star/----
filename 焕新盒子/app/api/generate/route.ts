@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import type { GenerateApiErrorBody, GenerateApiSuccessBody } from "@/lib/generate-api"
 import { generateRecipesValidated, validateGenerateBody } from "@/lib/refresh-generate"
 
 export async function POST(req: Request) {
@@ -6,10 +7,12 @@ export async function POST(req: Request) {
     const body = await req.json()
     const parsed = validateGenerateBody(body)
     if (!parsed.ok) {
-      return NextResponse.json({ error: parsed.error }, { status: 400 })
+      const err: GenerateApiErrorBody = { error: parsed.error }
+      return NextResponse.json(err, { status: 400 })
     }
     const recipes = generateRecipesValidated(parsed.data)
-    return NextResponse.json({ recipes })
+    const ok: GenerateApiSuccessBody = { recipes }
+    return NextResponse.json(ok)
   } catch {
     return NextResponse.json({ error: "bad_request" }, { status: 400 })
   }

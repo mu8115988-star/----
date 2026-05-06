@@ -18,22 +18,30 @@
 - **`capHueDeviationFromAnchor`**：**54°**；点睛饱和跟 `satDelta` 略加强。
 - **缓存**：**`v: 8`**。
 
-## 2026-05-06 — `guideSteps` 结构化焕新指令（规则生成，`v: 9`）
+## 2026-05-06 — Step 5 完成（生成 API · 契约 · 强校验）
 
-- **`RefreshRecipe.guideSteps`**：每条预算行对应「加什么 / 为什么 / 怎么放」；由 `generateRecipesValidated` 在 `finalizeRecipe` 之后规则填充。
-- **`instructions`**：仍生成两条摘要，供导出与旧缓存无 `guideSteps` 时 UI 回退。
-- **`palette-card`**：`guideSteps?.length` 则渲染分项卡片，否则沿用编号列表。
-- **`guide-steps-llm.ts`**：仅占位注释，尚未接线 LLM。
-- **缓存**：**`v: 9`**（与生成契约对齐，促使客户端重新请求 `/api/generate`）。
+**边界**：Step 5 = **服务端** `POST /api/generate` + `refresh-generate` 产出与合规；**结果页排版与交互** = **Step 6**（见下一节）。
 
-## 2026-05-06 — 存档：`guideSteps` 结果卡布局定稿（焕新指令 → 美学原理）
+- **契约**：3 套 `warm` / `cool` / `neutral`；palette、`instructions`（≤2）、psychology、balance、keywords、budget 明细与合计 ≤200；**`guideSteps`**（按预算行规则生成，`why` 可留作 LLM 扩展）。
+- **请求**：`confirmedBaseColors`、`intentText`、`intentMoodTags`、**`regenerateSeed`**（参与 `numSeed`，再生成与首次区分）。
+- **合规**：禁用词替换、物品白/黑名单、`fixPalette` 质感名粗检、`finalizeRecipe` 预算缩放。
+- **缓存指纹**：`buildGenerateInputHash` **`v: 9`**（含 `guideSteps` 契约迭代）。
+- **参考实现**：`焕新盒子/app/api/generate/route.ts`、`焕新盒子/lib/generate-api.ts`（响应类型）、`焕新盒子/lib/refresh-generate.ts`、`焕新盒子/lib/generate-input-hash.ts`。
 
-本步视为 **Step 6.1 展示层** 的一次完整迭代（规则生成数据不变，主要交付可读布局）。
+## 2026-05-06 — `guideSteps` 数据上线（Step 5）与 `v: 9`
 
-- **焕新指令**：有 `guideSteps` 时 **全宽、按预算行依次列出**；单卡内仅展示 **加什么 / 怎么放**（`why` 仍在 JSON 中供后续 LLM，界面不展示）；**md+ 两列横排** 两段正文以压低卡高。
-- **美学原理**：放在指令 **下方** 全宽；**色彩心理** 与 **空间平衡** 在 **md+ 左右并排**，小屏仍上下叠。
-- **相关提交**：`d809a6f`（`guideSteps` + `v: 9`）、`660c70a`（去掉逐卡「为什么」+ 旧左右分栏视觉对齐）、`e43daae`（纵向流 + 原理双卡并排 + 指令卡内横排）。
-- **验收**：走通 `/create/results`，三套 Tab 切换无报错；无 `guideSteps` 的静态 `RECIPES` 兜底仍为两条编号指令。
+- **`RefreshRecipe.guideSteps`**：由 `generateRecipesValidated` 在 `finalizeRecipe` 之后填充。
+- **`instructions`**：仍两条，供旧缓存与无 `guideSteps` 路径回退。
+- **`guide-steps-llm.ts`**：占位，未接线 LLM。
+
+## 2026-05-06 — Step 6.1：结果卡布局定稿（依赖 Step 5 字段）
+
+**说明**：本节仅为 **前端展示**；**`guideSteps` 的内容生成属 Step 5**。
+
+- **焕新指令**：有 `guideSteps` 时 **全宽、按预算行依次列出**；单卡仅展示 **加什么 / 怎么放**（`why` 仍在 JSON）；**md+** 两列横排正文。
+- **美学原理**：置于指令 **下方** 全宽；**色彩心理** / **空间平衡** **md+ 左右并排**。
+- **相关提交**：`d809a6f`、`660c70a`、`e43daae`；文档归档 **`28868ad`**。
+- **验收**：`/create/results` 三套 Tab 正常；静态 `RECIPES` 无 `guideSteps` 时仍为两条编号指令。
 
 ## 2026-04-22 — Step 1（多路由骨架 + 守门 + draft）完成并验证
 

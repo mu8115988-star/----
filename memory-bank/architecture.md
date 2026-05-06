@@ -66,7 +66,7 @@
 |------|------|
 | `api/upload/route.ts` | 服务端 `put(..., { access: "private" })` 或使用客户端 upload 流程时的配合端点（以当前实现为准） |
 | `api/blob/route.ts` | 私有 Blob **代理**：`get` 流式输出图片供 `<img>` 与 `createImageBitmap` 使用 |
-| `api/generate/route.ts` | **生成**：校验 body → `generateRecipesValidated` → `{ recipes }`（3 套 warm/cool/neutral） |
+| `api/generate/route.ts` | **生成**：校验 body → `generateRecipesValidated` → `GenerateApiSuccessBody`（3 套 warm/cool/neutral） |
 
 ### 组件 — `焕新盒子/components/`
 
@@ -89,6 +89,7 @@
 | `draft.ts` | **`Draft` 类型**、`STORAGE_KEY`、`loadDraft` / `patchDraft` / `clearDraft`、`canEnterStep`、`subscribeDraftUpdated` |
 | `sample-data.ts` | 静态 `RECIPES`（兜底）、`MOOD_TAGS`、类型 `RefreshRecipe` / `BudgetLineItem` 等 |
 | `generate-input-hash.ts` | 生成输入指纹（底色 + 意愿 + `regenerateSeed`），用于跳过重复请求；契约版本字段 `v` 变更会触发重新请求（含 `guideSteps` 上线后 bump） |
+| `generate-api.ts` | **`POST /api/generate` 响应类型**（`GenerateApiSuccessBody` / `GenerateApiErrorBody`），与 Step 5 契约对齐 |
 | `refresh-generate.ts` | 服务端生成与校验：**方案 B** `computeRoomColorAxis`（锚点 + **强 intent**：keyword/标签/`textHue`）+ 暖/冷/中性气质偏移 + **neutral 意愿色相** + 辅色分叉；**焕新指令由 `pickBudget` 明细驱动**；`generateRecipesValidated` 在 `finalizeRecipe` 后附加规则生成的 **`guideSteps`**（与 `instructions` 并存）；禁用词、预算 cap、黑白名单、质感名粗检 |
 | `guide-steps-llm.ts` | **占位**：未来 LLM 生成 `guideSteps` 的接线说明（当前未调用） |
 | `utils.ts` | `cn()` 等与 shadcn 配套的通用工具 |
@@ -111,9 +112,9 @@
 |--------|------|
 | Step 1–2 多路由 + draft + Blob | 已交付 |
 | Step 3 底色提取与校正 | **主路径已交付**；`implementation-plan.md` §3.3 **预设色系**可后续补 |
-| Step 4 意愿（§4） | **已交付并已验收**（2026-05-06）；`/create/intent`、`MOOD_TAGS`、草稿与 Hydration 修复；生成仍待 Step 5 |
-| Step 5 生成 API + 强校验 | **已接**：`/api/generate`、`refresh-generate`（**方案 B 锚点色盘**）、`lastGenerateInputHash` / `lastRegenerateSeed`；未做整图视觉模型；质感名/差异化以「合规优先」为口径 |
-| Step 6–7 结果差异化 / 历史 | Tab/对比/再生成已有；**结果卡 `guideSteps` + 指令/原理纵向布局（原理双卡 md+ 并排）已定稿**（2026-05-06，见 `progress.md`）；复制与再生成统计验收、`/history` 仍为占位 |
+| Step 4 意愿（§4） | **已交付并已验收**（2026-05-06）；`/create/intent`、`MOOD_TAGS`、草稿与 Hydration 修复 |
+| Step 5 生成 API + 强校验 | **已完成**（2026-05-06）：`POST /api/generate`、`refresh-generate`（方案 B）、响应含 **`guideSteps`** + `instructions`、**`regenerateSeed`→`numSeed`**、`generate-input-hash` **v:9**；未做整图视觉模型 |
+| Step 6–7 结果页体验 / 历史 | Tab/对比/再生成与 **`guideSteps` 结果卡布局**（Step 6.1，见 `progress.md`）；复制文案统计验收、再生成差异化统计、`/history` 仍占位 |
 
 ---
 

@@ -135,6 +135,8 @@
     - 解释：色彩心理 + 空间平衡
     - hooks：小红书（灵感词）、淘宝（购物词）
     - 预算拆分：物品列表（物品名、单价、数量或小计）+ 套装总计（≤200）
+    - **可选扩展（已实现）**：按预算行的结构化 **`guideSteps`**（`what` / `where` / `why` 等字段），与明细一致，供结果页展示；**是否排版展示属 Step 6**，不影响 Step 5 闭合。
+  - 请求体包含确认底色、意愿、**`regenerateSeed`**（再生成时递增）；种子参与服务端 `numSeed`，保证再生成与首次生成可区分。
 - **验证测试**
   - 用占位数据也行：results 页能完整渲染上述字段，不崩溃。
 
@@ -160,9 +162,15 @@
   - 构造超预算样例：最终输出自动降配仍 ≤200。
   - 构造黑名单物品样例：最终输出不出现黑名单。
 
-**验收状态（2026-05-06）**：Step 5.1–5.3 **规则模板版已落地**：`焕新盒子/app/api/generate/route.ts`、`焕新盒子/lib/refresh-generate.ts`；`/create/results` 调用接口并缓存 `lastResults` / `lastGenerateInputHash` / `lastRegenerateSeed`；`PaletteShowcase` 在加载或失败时不闪烁示例数据。差距（留待 Step 6 / 迭代）：复制文案与「连续再生成 Palette 必变」的统计验收、质感名校验可加强。
+**验收状态 — Step 5 已完成（2026-05-06）**
 
-**配色策略补充（方案 B，同日存档）**：三套方案共享**用户确认底色 RGB 平均锚点**，暖/冷/中性为**同一空间下的气质偏移**，非三套无关样板间色池；未接入整图视觉模型。
+- **5.1**：`POST /api/generate` → **`GenerateApiSuccessBody`**（`焕新盒子/lib/generate-api.ts`）：`recipes` 长度 3，字段含 palette、`instructions`（≤2）、psychology、balance、keywords、budget 明细与合计、**`guideSteps`（规则生成）**；请求含 **`regenerateSeed`**，写入 `numSeed` 首项以驱动再生成差异化。
+- **5.2–5.3**：`焕新盒子/lib/refresh-generate.ts` 规则生成 + `finalizeRecipe` 缩放预算；禁用词替换、白/黑名单、`fixPalette` 粗检质感名；`generateRecipesValidated` 出口前一致。
+- **客户端缓存键**：`焕新盒子/lib/generate-input-hash.ts`（当前 **`v:9`**）与 draft `lastGenerateInputHash` / `lastRegenerateSeed` 对齐；**结果页请求与展示**（含 `PaletteShowcase` 加载态）属 **Step 6**，不重复记入 Step 5。
+
+**Step 5 关闭后仍归 Step 6 / 迭代的项**：复制成功文案与失败兜底文案验收（Step 6.2）；「连续再生成 Palette 与上次不同」的**统计级**验收（Step 6.3，服务端已通过种子参与生成）；质感名词典可加强（非 Step 5 阻塞项）。
+
+**配色策略补充（方案 B）**：三套方案共享**用户确认底色 RGB 平均锚点**，暖/冷/中性为**同一空间下的气质偏移**，非三套无关样板间色池；未接入整图视觉模型。
 
 ## 6. 结果页（3 套展示 + 复制 + 再生成差异化）
 
@@ -172,7 +180,7 @@
 - **验证测试**
   - 人工检查：三套方案明显不同，且结构完整。
 
-**补充验收（2026-05-06）**：接口返回含 **`guideSteps`** 时，`palette-card` 以 **焕新指令（全宽逐条）→ 美学原理（全宽，心理/平衡 md+ 双列）** 纵向排版；单条指令内 **加什么 / 怎么放** 在 md+ 横排。无 `guideSteps` 时仍渲染 **`instructions`** 两条兜底（静态 `RECIPES`）。
+**补充验收（2026-05-06 · Step 6.1 展示层）**：**数据来自 Step 5 的 `guideSteps` / `instructions`。** 有 **`guideSteps`** 时 `palette-card`：**焕新指令（全宽逐条）→ 美学原理（全宽，心理/平衡 md+ 双列）** 纵向排版；单卡内 **加什么 / 怎么放** 在 md+ 横排。无 **`guideSteps`** 时仍渲染 **`instructions`** 两条兜底（静态 `RECIPES`）。
 
 ### Step 6.2 — 一键复制（小红书/淘宝）+ 成功反馈
 - **指令**
