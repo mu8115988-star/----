@@ -237,6 +237,11 @@ type IntentPaletteBias = {
   /** 明度微调权重源 */
   lightDelta: number
   textHue: number
+  /**
+   * 0–1：梦幻/少女/公主系等综合强度（**纯规则**，非 LLM）。
+   * 用于略减弱贴锚、点睛粉轨；**MVP 不接入智能体** 时的意愿补偿。
+   */
+  dreamyPinkWeight: number
 }
 
 /** 意愿：标签 + 正文 keyword（可叠加）；全文哈希参与色轴；封顶放宽以利「intent 驱动」 */
@@ -312,10 +317,28 @@ function computeIntentPaletteBias(input: GenerateBody): IntentPaletteBias {
   if (/绿|绿植|植物|森系|氧气|森林/.test(raw)) hueShift += 26
   if (/蓝|海洋|海色|晴空|水色|天蓝/.test(raw)) hueShift -= 30
   if (/紫|薰衣草|香芋/.test(raw)) hueShift -= 22
-  if (/粉|草莓|少女心/.test(raw)) hueShift += 20
   if (/黑|酷感|工业风/.test(raw)) {
     satDelta -= 0.11
     lightDelta -= 0.09
+  }
+
+  /** 梦幻/少女/公主：加重色相偏移 + 单独权重轨（不调用 LLM） */
+  let dreamyPinkWeight = 0
+  if (/粉|草莓|少女心|粉红|粉色|玫粉|蔷薇|芭比/.test(raw)) {
+    hueShift += 26
+    satDelta += 0.07
+    lightDelta += 0.03
+    dreamyPinkWeight += 0.5
+  }
+  if (/公主|梦幻|童话|芭蕾|城堡|甜系|软糯|仙气|少女风|在逃公主/.test(raw)) {
+    hueShift += 16
+    satDelta += 0.08
+    lightDelta += 0.04
+    dreamyPinkWeight += 0.42
+  }
+  dreamyPinkWeight = Math.min(1, dreamyPinkWeight)
+  if (/童|亲子|宝贝|童趣/.test(raw)) {
+    dreamyPinkWeight = Math.min(1, dreamyPinkWeight + 0.12)
   }
 
   const textHue = hashIntentTextHue(raw)
@@ -325,6 +348,7 @@ function computeIntentPaletteBias(input: GenerateBody): IntentPaletteBias {
     satDelta: Math.max(-0.52, Math.min(0.52, satDelta)),
     lightDelta: Math.max(-0.28, Math.min(0.3, lightDelta)),
     textHue,
+    dreamyPinkWeight,
   }
 }
 
@@ -340,10 +364,20 @@ function computeRoomColorAxis(
 ): { h: number; s: number; l: number } {
   const textSteer = ((bias.textHue - 180) / 180) * 26
   const intentDelta = Math.max(-42, Math.min(42, bias.hueShift * 0.58 + textSteer))
-  const h = hueToward(hA, hA + intentDelta, 0.54 + (seed % 5) * 0.01)
+  const baseT = 0.54 + (seed % 5) * 0.01
+  /** 梦幻/少女：略减贴锚比例，让意愿色相更能显现（仍非 LLM） */
+  const t = Math.max(0.32, Math.min(0.58, baseT - bias.dreamyPinkWeight * 0.22))
+  const h = hueToward(hA, hA + intentDelta, t)
 
   let s = Math.min(0.54, Math.max(0.12, sA * 0.78 + bias.satDelta * 0.58 + 0.03))
+  if (bias.dreamyPinkWeight > 0.12) {
+    s = Math.min(0.58, s + bias.dreamyPinkWeight * 0.1)
+  }
   let l = Math.min(0.84, Math.max(0.34, lA * 0.88 + bias.lightDelta * 0.22 + ((seed % 7) - 3) * 0.006))
+
+  if (bias.dreamyPinkWeight > 0.2) {
+    l = Math.min(0.86, l + bias.dreamyPinkWeight * 0.04)
+  }
 
   if (isPaleLowChromaAnchor(sA, lA)) {
     s = Math.max(s, Math.min(0.44, sA + 0.09))
@@ -431,20 +465,33 @@ function paletteAnchoredVariant(
   const mainRgb = hslToRgb(hMain, sMain, lMain)
 
   const secBump = variant === "warm" ? 21 : variant === "cool" ? -18 : 23
-  let hSec = hueToward(hMain, hMain + secBump + ((seed + variantSalt) % 7) - 3, 0.44)
+  const secHueJ = (seed + variantSalt * 5) % 11 - 5
+  let hSec = hueToward(hMain, hMain + secBump + secHueJ, 0.44)
   if (hueCircDist(hSec, hMain) < 10) {
     hSec = hueToward(hMain, hMain + secBump, 0.75)
   }
-  const sSec = Math.min(0.42, Math.max(0.1, sMain * 0.58 + 0.08))
-  const lSec = Math.min(0.9, lMain + 0.12)
+  const sSecMult = variant === "warm" ? 0.57 : variant === "cool" ? 0.49 : 0.53
+  const sSec = Math.min(
+    0.46,
+    Math.max(0.08, sMain * sSecMult + 0.06 + ((seed + variantSalt) % 5) * 0.012),
+  )
+  const lSecOff = variant === "warm" ? 0.09 : variant === "cool" ? 0.15 : 0.11
+  const lSec = Math.min(0.92, lMain + lSecOff + (variantSalt % 3) * 0.025)
 
   const secRgb = hslToRgb(hSec, sSec, lSec)
-  const accHue = hueToward(hMain, hMain + 90 + (seed % 11) * 5 + variantSalt * 2, 1)
-  const accRgb = hslToRgb(
-    accHue,
-    Math.min(0.62, Math.max(0.22, sMain * 1.06 + 0.11 + Math.max(0, bias.satDelta) * 0.18)),
-    Math.max(0.22, Math.min(0.55, lMain - 0.09)),
-  )
+
+  let accHue = hueToward(hMain, hMain + 88 + (seed % 11) * 5 + variantSalt * 2, 1)
+  let accS = Math.min(0.62, Math.max(0.22, sMain * 1.06 + 0.11 + Math.max(0, bias.satDelta) * 0.18))
+  let accL = Math.max(0.22, Math.min(0.55, lMain - 0.09))
+
+  if (bias.dreamyPinkWeight > 0.08) {
+    const pinkHub = variant === "warm" ? 346 : variant === "cool" ? 310 : 328
+    accHue = hueToward(accHue, pinkHub, 0.38 + bias.dreamyPinkWeight * 0.5)
+    accS = Math.min(0.74, Math.max(0.3, accS + 0.1 + bias.dreamyPinkWeight * 0.16))
+    accL = Math.max(0.36, Math.min(0.64, accL + 0.05 + bias.dreamyPinkWeight * 0.06))
+  }
+
+  const accRgb = hslToRgb(accHue, accS, accL)
 
   const hexMain = rgbToHex(mainRgb.r, mainRgb.g, mainRgb.b)
   const hexSec = rgbToHex(secRgb.r, secRgb.g, secRgb.b)

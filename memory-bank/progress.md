@@ -1,5 +1,11 @@
 # progress.md
 
+## 2026-05-06 — 存档：暂不接入 LLM；梦幻/少女规则增强
+
+- **决策全文**：`memory-bank/intent-color-no-llm.md`。  
+- **代码**：`IntentPaletteBias.dreamyPinkWeight`；关键词 **粉/公主/梦幻/少女风/…**；`computeRoomColorAxis` 在高权重时 **略减贴锚**、略提饱和/明度；`paletteAnchoredVariant` **辅色按套区分**、**点睛向粉系 hub 混合**（仅小面积点睛链，主色仍锚房间）。  
+- **缓存**：`buildGenerateInputHash` **`v: 11`**。
+
 ## 2026-05-06 — 已选 **A2 + B2** 并落地（配色略拉开 + `#HEX ·` 描述命名）
 
 - **A2**：`paletteAnchoredVariant` 向暖/冷/中性目标混合略增；辅色角度与扰动略增；`capHueDeviationFromAnchor` **54°→62°**；jitter 略增。  
