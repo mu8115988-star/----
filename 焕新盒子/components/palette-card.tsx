@@ -123,55 +123,55 @@ export function PaletteCard({ recipe, scenePhotoBlobUrl = null }: Props) {
         </div>
       </header>
 
-      {/* 主体：指令 / 原理 / 搜索词 三栏 */}
-      <div className="grid gap-0 md:grid-cols-2">
+      {/* 主体：指令 / 原理（两栏等高、样式统一，避免生硬分割） */}
+      <div className="grid gap-0 md:grid-cols-2 md:items-stretch md:divide-x md:divide-primary/20">
         {/* 行动指令 */}
-        <section className="relative border-b-2 border-primary px-8 py-8 md:border-b-0 md:border-r-2 md:px-10 md:py-10">
-          <div className="mb-4 flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-full border-2 border-primary bg-coral text-card">
+        <section className="relative flex flex-col border-b-2 border-primary px-8 py-8 md:border-b-0 md:px-10 md:py-10">
+          <div className="mb-5 flex min-h-[3.25rem] items-center gap-2">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-primary bg-coral text-card">
               <Wand2 className="h-4 w-4" />
             </span>
             <div>
               <h4 className="font-display text-xl text-primary">焕新指令</h4>
               <p className="text-xs text-primary/60">
                 {recipe.guideSteps && recipe.guideSteps.length > 0
-                  ? "按预算明细 · 每项：加什么 / 为什么 / 怎么放"
+                  ? "按预算明细 · 加什么 / 怎么放"
                   : "≤ 2 条 · 换什么 / 为什么 · 与预算明细一致"}
               </p>
             </div>
           </div>
 
           {recipe.guideSteps && recipe.guideSteps.length > 0 ? (
-            <div className="space-y-4">
+            <div className="flex flex-1 flex-col gap-3">
               {recipe.guideSteps.map((step, i) => (
                 <div
                   key={`${step.itemName}-${i}`}
-                  className="relative rounded-2xl border-2 border-primary bg-secondary/40 p-4"
+                  className="relative rounded-2xl border-2 border-primary bg-card p-4 shadow-[2px_2px_0_0_var(--primary)]"
                 >
-                  <div className="mb-3 flex items-start gap-3">
+                  <div className="mb-3 flex items-center gap-2 border-b border-primary/10 pb-3">
                     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary font-display text-sm text-card">
                       {i + 1}
                     </span>
-                    <p className="font-display text-sm font-semibold text-primary">
+                    <p className="font-display text-sm font-semibold leading-tight text-primary">
                       {step.itemName}
-                      <span className="font-mono font-normal text-primary/70"> × {step.qty}</span>
+                      <span className="font-mono font-normal text-primary/65"> × {step.qty}</span>
                     </p>
                   </div>
-                  <dl className="space-y-2.5 pl-0 text-sm text-primary md:pl-10">
+                  <dl className="space-y-3 text-sm text-primary">
                     <div>
-                      <dt className="font-display text-xs uppercase tracking-wider text-primary/55">加什么</dt>
-                      <dd className="leading-relaxed text-primary/90">{step.what}</dd>
+                      <dt className="mb-1 font-display text-[11px] uppercase tracking-wider text-primary/50">
+                        加什么
+                      </dt>
+                      <dd className="leading-relaxed text-primary/85">{step.what}</dd>
                     </div>
                     <div>
-                      <dt className="font-display text-xs uppercase tracking-wider text-primary/55">为什么</dt>
-                      <dd className="leading-relaxed text-primary/90">{step.why}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-display text-xs uppercase tracking-wider text-primary/55">怎么放</dt>
-                      <dd className="leading-relaxed text-primary/90">{step.where}</dd>
+                      <dt className="mb-1 font-display text-[11px] uppercase tracking-wider text-primary/50">
+                        怎么放
+                      </dt>
+                      <dd className="leading-relaxed text-primary/85">{step.where}</dd>
                     </div>
                   </dl>
-                  <DoodleSpark className="absolute -right-2 -top-2 h-4 w-4 text-butter" />
+                  <DoodleSpark className="absolute -right-1.5 -top-1.5 h-4 w-4 text-butter opacity-90" />
                 </div>
               ))}
             </div>
@@ -192,16 +192,16 @@ export function PaletteCard({ recipe, scenePhotoBlobUrl = null }: Props) {
             </ol>
           )}
 
-          <p className="mt-5 flex items-center gap-2 font-serif text-xs italic text-primary/50">
-            <Lightbulb className="h-3.5 w-3.5" />
-            指令中的物品与左侧预算清单对应；实拍图为示意叠点，非物体识别。
+          <p className="mt-auto pt-6 flex items-center gap-2 font-serif text-xs italic text-primary/50">
+            <Lightbulb className="h-3.5 w-3.5 shrink-0" />
+            物品与上方预算明细一致；实拍图为示意叠点，非物体识别。
           </p>
         </section>
 
         {/* 美学原理 */}
-        <section className="relative px-8 py-8 md:px-10 md:py-10">
-          <div className="mb-4 flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-full border-2 border-primary bg-mint text-primary">
+        <section className="relative flex flex-col px-8 py-8 md:px-10 md:py-10">
+          <div className="mb-5 flex min-h-[3.25rem] items-center gap-2">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-primary bg-mint text-primary">
               <BookOpen className="h-4 w-4" />
             </span>
             <div>
@@ -210,20 +210,20 @@ export function PaletteCard({ recipe, scenePhotoBlobUrl = null }: Props) {
             </div>
           </div>
 
-          <div className="space-y-3">
-            <div className="rounded-2xl border-2 border-primary bg-card p-4">
-              <div className="mb-1.5 flex items-center gap-2">
-                <Sparkles className="h-3.5 w-3.5 text-coral" />
-                <span className="font-display text-sm text-primary">色彩心理</span>
+          <div className="flex flex-1 flex-col gap-3">
+            <div className="rounded-2xl border-2 border-primary bg-card p-4 shadow-[2px_2px_0_0_var(--primary)]">
+              <div className="mb-3 flex items-center gap-2 border-b border-primary/10 pb-3">
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-coral" />
+                <span className="font-display text-sm font-semibold text-primary">色彩心理</span>
               </div>
-              <p className="text-sm leading-relaxed text-primary/80">{recipe.psychology}</p>
+              <p className="text-sm leading-relaxed text-primary/85">{recipe.psychology}</p>
             </div>
-            <div className="rounded-2xl border-2 border-primary bg-card p-4">
-              <div className="mb-1.5 flex items-center gap-2">
-                <Scale className="h-3.5 w-3.5 text-coral" />
-                <span className="font-display text-sm text-primary">空间平衡</span>
+            <div className="rounded-2xl border-2 border-primary bg-card p-4 shadow-[2px_2px_0_0_var(--primary)]">
+              <div className="mb-3 flex items-center gap-2 border-b border-primary/10 pb-3">
+                <Scale className="h-3.5 w-3.5 shrink-0 text-coral" />
+                <span className="font-display text-sm font-semibold text-primary">空间平衡</span>
               </div>
-              <p className="text-sm leading-relaxed text-primary/80">{recipe.balance}</p>
+              <p className="text-sm leading-relaxed text-primary/85">{recipe.balance}</p>
             </div>
           </div>
         </section>

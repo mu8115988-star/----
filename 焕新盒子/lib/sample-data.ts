@@ -18,7 +18,7 @@ export interface RefreshGuideStep {
   qty: number
   /** 加什么 */
   what: string
-  /** 为什么 */
+  /** 为什么（规则/LLM 可填；当前结果页仅展示加什么/怎么放） */
   why: string
   /** 怎么放 */
   where: string
