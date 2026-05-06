@@ -186,14 +186,33 @@ function pickTopColorsFromBitmap(bitmap: ImageBitmap, maxColors = 3): string[] {
 
 export default function BaseColorsStepPage() {
   const imgRef = useRef<HTMLImageElement | null>(null)
+  const candidatesRef = useRef<CandidateColor[]>([])
+  const confirmedRef = useRef<BaseColor[]>([])
 
-  const [photoSrc, setPhotoSrc] = useState<string | null>(null)
+  const [photoSrc, setPhotoSrc] = useState<string | null>(() => {
+    const d = loadDraft()
+    return d.photoBlobUrl ? blobUrlToProxyPreviewUrl(d.photoBlobUrl) : null
+  })
   const [extractKey, setExtractKey] = useState(0)
   const [loading, setLoading] = useState(false)
   const [extractError, setExtractError] = useState<string | null>(null)
-  const [candidates, setCandidates] = useState<CandidateColor[]>([])
-  const [confirmed, setConfirmed] = useState<BaseColor[]>([])
+  const [candidates, setCandidates] = useState<CandidateColor[]>(() => {
+    const d = loadDraft()
+    return ((d.baseColorCandidates ?? []) as CandidateColor[]).slice(0, 8)
+  })
+  const [confirmed, setConfirmed] = useState<BaseColor[]>(() => {
+    const d = loadDraft()
+    return d.confirmedBaseColors ?? []
+  })
   const [imgLoaded, setImgLoaded] = useState(false)
+
+  useEffect(() => {
+    candidatesRef.current = candidates
+  }, [candidates])
+
+  useEffect(() => {
+    confirmedRef.current = confirmed
+  }, [confirmed])
 
   useEffect(() => {
     const syncFromDraft = () => {
@@ -209,19 +228,17 @@ export default function BaseColorsStepPage() {
   useEffect(() => {
     let cancelled = false
     async function run() {
-      if (!photoSrc) {
-        setCandidates([])
-        setExtractError(null)
-        return
-      }
+      if (!photoSrc) return
       // If the photo hasn't loaded yet, wait for onLoad.
       if (!imgLoaded) return
       const img = imgRef.current
       if (!img) return
 
-      // If we already have persisted candidates (especially picks), don't overwrite them on refresh.
-      // Auto-extract can still be re-run via the "重试" button.
-      if (candidates.length > 0 && extractKey === 0 && !extractError) return
+      // Avoid overwriting persisted candidates on refresh.
+      // We base this decision on the draft (not current state) to avoid effect timing issues.
+      const draft = loadDraft()
+      const persisted = (draft.baseColorCandidates ?? []) as CandidateColor[]
+      if (extractKey === 0 && persisted.length > 0) return
 
       setLoading(true)
       setExtractError(null)
@@ -236,22 +253,19 @@ export default function BaseColorsStepPage() {
           name: suggestTextureName(hex),
           source: "auto",
         }))
-        setCandidates((prev) => {
-          // Keep user-picked colors; replace auto colors.
-          const keepPick = prev.filter((p) => p.source === "pick")
-          const next = [...autoCandidates, ...keepPick]
-            .filter(
-              (x, idx, arr) =>
-                arr.findIndex((y) => y.hex.toUpperCase() === x.hex.toUpperCase()) === idx,
-            )
-            .slice(0, 8)
-          patchDraft({ baseColorCandidates: next satisfies BaseColorCandidate[] })
-          return next
-        })
+        // Keep user-picked colors; replace auto colors (read from draft to be refresh-safe).
+        const keepPick = persisted.filter((p) => p && p.source === "pick")
+        const next = [...autoCandidates, ...keepPick]
+          .filter(
+            (x, idx, arr) =>
+              arr.findIndex((y) => y.hex.toUpperCase() === x.hex.toUpperCase()) === idx,
+          )
+          .slice(0, 8)
+        setCandidates(next)
+        patchDraft({ baseColorCandidates: next satisfies BaseColorCandidate[] })
       } catch (e) {
         const msg = e instanceof Error ? e.message : "extract_failed"
         setExtractError(msg)
-        setCandidates((prev) => prev)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -260,7 +274,7 @@ export default function BaseColorsStepPage() {
     return () => {
       cancelled = true
     }
-  }, [photoSrc, extractKey, imgLoaded, candidates.length, extractError])
+  }, [photoSrc, extractKey, imgLoaded])
 
   const toggleConfirm = (c: BaseColor) => {
     const exists = confirmed.some((x) => x.hex.toUpperCase() === c.hex.toUpperCase())
@@ -350,12 +364,11 @@ export default function BaseColorsStepPage() {
                     const hex = hexFromRgb(data[0], data[1], data[2])
                     const picked: CandidateColor = { hex, name: suggestTextureName(hex), source: "pick" }
 
-                    setCandidates((prev) => {
-                      const exists = prev.some((p) => p.hex.toUpperCase() === picked.hex.toUpperCase())
-                      const next = exists ? prev : [picked, ...prev].slice(0, 8)
-                      patchDraft({ baseColorCandidates: next satisfies BaseColorCandidate[] })
-                      return next
-                    })
+                    const prev = candidatesRef.current
+                    const exists = prev.some((p) => p.hex.toUpperCase() === picked.hex.toUpperCase())
+                    const next = exists ? prev : [picked, ...prev].slice(0, 8)
+                    setCandidates(next)
+                    patchDraft({ baseColorCandidates: next satisfies BaseColorCandidate[] })
                   }}
                 />
 
@@ -415,18 +428,17 @@ export default function BaseColorsStepPage() {
                           title="移除候选色"
                           onClick={(e) => {
                             e.stopPropagation()
-                            setCandidates((prev) => {
-                              const next = prev.filter(
-                                (x) => !(x.hex.toUpperCase() === c.hex.toUpperCase() && x.source === c.source),
-                              )
-                              patchDraft({ baseColorCandidates: next satisfies BaseColorCandidate[] })
-                              return next
-                            })
-                            setConfirmed((prev) => {
-                              const next = prev.filter((x) => x.hex.toUpperCase() !== c.hex.toUpperCase())
-                              patchDraft({ confirmedBaseColors: next })
-                              return next
-                            })
+                            const prevCand = candidatesRef.current
+                            const nextCand = prevCand.filter(
+                              (x) => !(x.hex.toUpperCase() === c.hex.toUpperCase() && x.source === c.source),
+                            )
+                            setCandidates(nextCand)
+                            patchDraft({ baseColorCandidates: nextCand satisfies BaseColorCandidate[] })
+
+                            const prevConf = confirmedRef.current
+                            const nextConf = prevConf.filter((x) => x.hex.toUpperCase() !== c.hex.toUpperCase())
+                            setConfirmed(nextConf)
+                            patchDraft({ confirmedBaseColors: nextConf })
                           }}
                           className={`absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full border-2 border-primary shadow-[2px_2px_0_0_var(--primary)] ${
                             active ? "bg-card text-primary" : "bg-primary text-card"
