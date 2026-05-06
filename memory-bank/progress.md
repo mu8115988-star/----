@@ -101,4 +101,4 @@
 - `66a4c14`（Step 4 意愿页、`MOOD_TAGS`、shell 文案、memory-bank）
 - `f71b25c`（意愿页隐藏「全部重置」）
 - `1309d26`（Hydration：`create-step-shell` 的 `title`、意愿 `mounted` 标签区）
-- `c529496`（Step 4 **正式验收**记入 progress / implementation-plan / architecture；intent 标签容器 class 收尾）
+- `e4d39ac`（Step 4 **正式验收**记入 progress / implementation-plan / architecture；intent 标签容器 class 收尾）
