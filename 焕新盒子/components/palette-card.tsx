@@ -4,6 +4,7 @@ import { useState } from "react"
 import { BookOpen, Lightbulb, Scale, Sparkles, Wand2 } from "lucide-react"
 import type { RefreshRecipe } from "@/lib/sample-data"
 import { CopyChip } from "./copy-chip"
+import { RecipeScenePreview } from "./recipe-scene-preview"
 import {
   Blob,
   DoodleDots,
@@ -14,9 +15,11 @@ import {
 
 interface Props {
   recipe: RefreshRecipe
+  /** 草稿中的私有 Blob URL，经 `/api/blob` 展示实拍示意 */
+  scenePhotoBlobUrl?: string | null
 }
 
-export function PaletteCard({ recipe }: Props) {
+export function PaletteCard({ recipe, scenePhotoBlobUrl = null }: Props) {
   const [activeColor, setActiveColor] = useState(0)
 
   return (
@@ -57,8 +60,29 @@ export function PaletteCard({ recipe }: Props) {
               整套预算
             </p>
             <p className="font-display text-2xl text-primary">{recipe.budget}</p>
+            {recipe.budgetBreakdown && recipe.budgetBreakdown.length > 0 && recipe.budgetTotal != null && (
+              <div className="mt-3 space-y-1 border-t-2 border-primary/15 pt-3 text-left text-xs text-primary/80">
+                {recipe.budgetBreakdown.map((line, i) => (
+                  <div key={i} className="flex justify-between gap-3">
+                    <span className="min-w-0 truncate">
+                      {line.itemName} × {line.qty}
+                    </span>
+                    <span className="shrink-0 font-mono">
+                      ￥{line.unitPrice} · 小计 ￥{line.subtotal}
+                    </span>
+                  </div>
+                ))}
+                <p className="pt-1 font-semibold text-primary">明细合计 ￥{recipe.budgetTotal}</p>
+              </div>
+            )}
           </div>
         </div>
+
+        <RecipeScenePreview
+          photoBlobUrl={scenePhotoBlobUrl}
+          recipeId={recipe.id}
+          palette={recipe.palette}
+        />
 
         {/* 大色块展示（可点击切换） */}
         <div className="relative mt-8 grid gap-4 sm:grid-cols-3">
@@ -109,7 +133,7 @@ export function PaletteCard({ recipe }: Props) {
             </span>
             <div>
               <h4 className="font-display text-xl text-primary">焕新指令</h4>
-              <p className="text-xs text-primary/60">≤ 2 条 · 可执行 · 可搜索</p>
+              <p className="text-xs text-primary/60">≤ 2 条 · 换什么 / 为什么 · 与预算明细一致</p>
             </div>
           </div>
 
@@ -130,7 +154,7 @@ export function PaletteCard({ recipe }: Props) {
 
           <p className="mt-5 flex items-center gap-2 font-serif text-xs italic text-primary/50">
             <Lightbulb className="h-3.5 w-3.5" />
-            所有指令已自动避开你的 3 种环境底色
+            指令中的物品与左侧预算清单对应；实拍图为示意叠点，非物体识别。
           </p>
         </section>
 

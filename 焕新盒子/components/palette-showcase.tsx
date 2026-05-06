@@ -11,9 +11,32 @@ const TABS: { id: RefreshRecipe["id"]; label: string; hint: string; color: strin
   { id: "neutral", label: "中性", hint: "利索 · 清理", color: "var(--lilac)" },
 ]
 
-export function PaletteShowcase() {
+type Props = {
+  /** 来自 `/api/generate`；为空且非 loading 时可回落示例数据（开发兜底） */
+  recipes: RefreshRecipe[] | null
+  loading?: boolean
+  error?: string | null
+  onRegenerate?: () => void
+  /** 草稿上传图 URL，用于结果卡实拍叠色示意 */
+  scenePhotoBlobUrl?: string | null
+}
+
+export function PaletteShowcase({
+  recipes,
+  loading,
+  error,
+  onRegenerate,
+  scenePhotoBlobUrl = null,
+}: Props) {
   const [active, setActive] = useState<RefreshRecipe["id"]>("warm")
-  const current = RECIPES.find((r) => r.id === active)!
+  const hasThree = recipes?.length === 3
+  /** 首屏生成中或接口失败时不展示示例 RECIPES，避免误以为已是个人方案 */
+  const list: RefreshRecipe[] | null = hasThree
+    ? recipes!
+    : loading || error
+      ? null
+      : RECIPES
+  const current = list?.find((r) => r.id === active) ?? list?.[0]
 
   return (
     <section id="results" className="relative mx-auto px-6 py-12 md:px-12">
@@ -35,91 +58,130 @@ export function PaletteShowcase() {
         </p>
       </div>
 
-      {/* Tabs */}
-      <div className="relative mb-8 flex flex-col items-center">
-        <DoodleArrow className="mb-2 h-8 w-14 rotate-12 text-primary/40" />
-        <div
-          role="tablist"
-          aria-label="3 套焕新方案"
-          className="relative inline-flex items-center gap-1 rounded-full border-2 border-primary bg-card p-1.5 shadow-[4px_4px_0_0_var(--primary)]"
-        >
-          {TABS.map((tab) => {
-            const isActive = active === tab.id
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActive(tab.id)}
-                className={`group relative rounded-full px-5 py-2.5 text-sm font-semibold transition ${
-                  isActive ? "text-primary" : "text-primary/60 hover:text-primary"
-                }`}
-                style={
-                  isActive
-                    ? { background: tab.color, boxShadow: "inset 0 0 0 2px var(--primary)" }
-                    : undefined
-                }
-              >
-                <span className="flex items-center gap-2">
-                  {tab.label}
-                  <span className="font-serif text-[10px] italic opacity-70">{tab.hint}</span>
-                </span>
-                {isActive && (
-                  <DoodleStar className="absolute -right-3 -top-3 h-5 w-5 animate-wiggle text-coral" />
-                )}
-              </button>
-            )
-          })}
+      {loading && (
+        <div className="mb-8 rounded-2xl border-2 border-primary bg-secondary/40 px-4 py-6 text-center text-sm text-primary/70">
+          正在根据你的底色与意愿生成方案…
         </div>
-        <div className="mt-4 flex items-center gap-2 font-serif text-xs italic text-primary/50">
-          <DoodleSpark className="h-3 w-3 text-coral" />
-          切换试试看 · 每套差异化生成 · 不会只是换颜色
-        </div>
-      </div>
+      )}
 
-      {/* 当前方案卡片 */}
-      <div className="mx-auto max-w-6xl">
-        <PaletteCard recipe={current} />
-      </div>
-
-      {/* 方案比较栏 */}
-      <div className="mx-auto mt-10 max-w-6xl">
-        <div className="grid gap-3 sm:grid-cols-3">
-          {RECIPES.map((r) => {
-            const isActive = r.id === active
-            return (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => setActive(r.id)}
-                className={`group relative overflow-hidden rounded-2xl border-2 border-primary bg-card p-4 text-left transition ${
-                  isActive
-                    ? "scale-[1.01] shadow-[5px_5px_0_0_var(--primary)]"
-                    : "shadow-[3px_3px_0_0_var(--primary)] hover:-translate-y-0.5"
-                }`}
-              >
-                <div className="mb-3 flex gap-1.5">
-                  {r.palette.map((c, i) => (
-                    <span
-                      key={i}
-                      className="h-6 flex-1 rounded-md border-2 border-primary"
-                      style={{ backgroundColor: c.hex }}
-                    />
-                  ))}
-                </div>
-                <p className="font-display text-base text-primary">{r.title}</p>
-                <p className="mt-0.5 text-[11px] text-primary/60">{r.temperature} · {r.mood}</p>
-                {isActive && (
-                  <span className="absolute right-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-card">
-                    当前
-                  </span>
-                )}
-              </button>
-            )
-          })}
+      {error && (
+        <div className="mb-8 flex flex-col items-center gap-3 rounded-2xl border-2 border-coral bg-card px-4 py-6 text-center text-sm text-primary">
+          <p>生成失败（{error}），请检查网络后重试。</p>
+          {onRegenerate && (
+            <button
+              type="button"
+              onClick={onRegenerate}
+              className="rounded-full border-2 border-primary bg-primary px-4 py-2 text-sm font-semibold text-card shadow-[2px_2px_0_0_var(--primary)]"
+            >
+              重试
+            </button>
+          )}
         </div>
-      </div>
+      )}
+
+      {!loading && !error && recipes && recipes.length === 3 && onRegenerate && (
+        <div className="mb-8 flex justify-center">
+          <button
+            type="button"
+            onClick={onRegenerate}
+            className="rounded-full border-2 border-primary bg-card px-5 py-2 text-sm font-semibold text-primary shadow-[3px_3px_0_0_var(--primary)] hover:-translate-y-0.5"
+          >
+            再生成一版（尽量不同）
+          </button>
+        </div>
+      )}
+
+      {list && current && (
+        <>
+          {/* Tabs */}
+          <div className="relative mb-8 flex flex-col items-center">
+            <DoodleArrow className="mb-2 h-8 w-14 rotate-12 text-primary/40" />
+            <div
+              role="tablist"
+              aria-label="3 套焕新方案"
+              className="relative inline-flex items-center gap-1 rounded-full border-2 border-primary bg-card p-1.5 shadow-[4px_4px_0_0_var(--primary)]"
+            >
+              {TABS.map((tab) => {
+                const isActive = active === tab.id
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActive(tab.id)}
+                    className={`group relative rounded-full px-5 py-2.5 text-sm font-semibold transition ${
+                      isActive ? "text-primary" : "text-primary/60 hover:text-primary"
+                    }`}
+                    style={
+                      isActive
+                        ? { background: tab.color, boxShadow: "inset 0 0 0 2px var(--primary)" }
+                        : undefined
+                    }
+                  >
+                    <span className="flex items-center gap-2">
+                      {tab.label}
+                      <span className="font-serif text-[10px] italic opacity-70">{tab.hint}</span>
+                    </span>
+                    {isActive && (
+                      <DoodleStar className="absolute -right-3 -top-3 h-5 w-5 animate-wiggle text-coral" />
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+            <div className="mt-4 flex items-center gap-2 font-serif text-xs italic text-primary/50">
+              <DoodleSpark className="h-3 w-3 text-coral" />
+              切换试试看 · 每套差异化生成 · 不会只是换颜色
+            </div>
+          </div>
+
+          {/* 当前方案卡片 */}
+          <div className="mx-auto max-w-6xl">
+            <PaletteCard recipe={current} scenePhotoBlobUrl={scenePhotoBlobUrl} />
+          </div>
+
+          {/* 方案比较栏 */}
+          <div className="mx-auto mt-10 max-w-6xl">
+            <div className="grid gap-3 sm:grid-cols-3">
+              {list.map((r) => {
+                const isActive = r.id === active
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setActive(r.id)}
+                    className={`group relative overflow-hidden rounded-2xl border-2 border-primary bg-card p-4 text-left transition ${
+                      isActive
+                        ? "scale-[1.01] shadow-[5px_5px_0_0_var(--primary)]"
+                        : "shadow-[3px_3px_0_0_var(--primary)] hover:-translate-y-0.5"
+                    }`}
+                  >
+                    <div className="mb-3 flex gap-1.5">
+                      {r.palette.map((c, i) => (
+                        <span
+                          key={i}
+                          className="h-6 flex-1 rounded-md border-2 border-primary"
+                          style={{ backgroundColor: c.hex }}
+                        />
+                      ))}
+                    </div>
+                    <p className="font-display text-base text-primary">{r.title}</p>
+                    <p className="mt-0.5 text-[11px] text-primary/60">
+                      {r.temperature} · {r.mood}
+                    </p>
+                    {isActive && (
+                      <span className="absolute right-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-card">
+                        当前
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </>
+      )}
     </section>
   )
 }

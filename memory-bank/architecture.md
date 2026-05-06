@@ -27,7 +27,8 @@
 ### 核心原则
 
 - **前端负责体验与草稿**：多路由步骤页 + `localStorage` draft，刷新与返回不丢关键字段。
-- **后端负责「永远合规」（计划中）**：Step 5 将引入生成用 Route Handlers + 强校验器；当前结果页仍多为静态示例数据。
+- **后端负责「永远合规」**：`POST /api/generate` + `lib/refresh-generate.ts` 规则生成；禁用词替换、预算缩放 ≤200、物品黑白名单等。**结果页默认走接口返回**，仅在「非加载、非错误且无三套数据」时回落 `RECIPES`（离线/孤立预览兜底）。
+- **生成配色策略（产品方案 B，已落地）**：**环境锚点 + 显著意愿调制**（`computeRoomColorAxis`：`intentText` keyword / `intentMoodTags` / `textHue`）；warm / cool / neutral 为 **色轴上气质偏移**；**neutral** 亦按意愿 `neuSteer` 偏色相，避免贴提取灰；辅色 **17°～19°** 分叉；`capHueDeviationFromAnchor` **54°**。**未读像素图**。实拍圆点按 **`object-contain` 内实际绘制区域**定位。
 
 ### 创建流程与数据流（简化）
 
@@ -38,7 +39,7 @@
         ↓
 /create/intent          → draft.intentText, draft.intentMoodTags
         ↓
-/create/results         → 计划：draft.lastResults；现状：UI 多来自 lib/sample-data
+/create/results         → `POST /api/generate`（输入 hash + `lastRegenerateSeed` 命中草稿时可跳过请求）；成功写入 `draft.lastResults`、`lastGenerateInputHash`
 ```
 
 图片展示：draft 存 Blob URL；**`<img src>` 使用** `GET /api/blob?url=…` **代理**，避免私有域名直连与 hydratation/刷新丢失预览。
@@ -56,7 +57,7 @@
 | `app/create/upload/page.tsx` | **Step 1**：客户端直传 Vercel Blob → `patchDraft({ photoBlobUrl })`；嵌入 `PhotoUploader` |
 | `app/create/base-colors/page.tsx` | **Step 2/3（计划 Step 3）**：自动提色、点击取色、确认 1–3 底色、写回 draft；含 hydration-safe 挂载读盘与 `imgDecodedKey` 逻辑 |
 | `app/create/intent/page.tsx` | **Step 3（实施计划 §4）**：意愿输入；已验收。`hideReset`。氛围标签 **`mounted` 后渲染**；`subscribeDraftUpdated`。标签数据源 `MOOD_TAGS` |
-| `app/create/results/page.tsx` | **Step 4（计划 Step 6）**：结果壳；内嵌 `PaletteShowcase`（当前仍为静态 `RECIPES`） |
+| `app/create/results/page.tsx` | **Step 5/6 交界**：拉取/缓存生成结果；`PaletteShowcase` 接 API 数据；`hideReset` |
 | `app/history/page.tsx` | **占位**；计划 Step 7：最近 10 条 + 恢复 draft 跳转 results |
 
 ### API — `焕新盒子/app/api/`
@@ -65,6 +66,7 @@
 |------|------|
 | `api/upload/route.ts` | 服务端 `put(..., { access: "private" })` 或使用客户端 upload 流程时的配合端点（以当前实现为准） |
 | `api/blob/route.ts` | 私有 Blob **代理**：`get` 流式输出图片供 `<img>` 与 `createImageBitmap` 使用 |
+| `api/generate/route.ts` | **生成**：校验 body → `generateRecipesValidated` → `{ recipes }`（3 套 warm/cool/neutral） |
 
 ### 组件 — `焕新盒子/components/`
 
@@ -72,8 +74,9 @@
 |------|------|
 | `create-step-shell.tsx` | 步骤通用外壳：标题区、可选 `description`、守门重定向、`nextGuard`、`subscribeDraftUpdated` 刷新下一步按钮 |
 | `photo-uploader.tsx` | 上传区：拖拽/选择、`object-contain` 预览、换一张、底部状态文案（不与画面重叠） |
-| `palette-showcase.tsx` | 结果 Tab + 对比卡片；数据源目前为 `RECIPES` |
-| `palette-card.tsx` | 单套方案卡片（palette / 指令 / 预算 / 复制区等） |
+| `palette-showcase.tsx` | 结果 Tab + 对比卡片；**加载中/错误时不展示示例**，有三套接口数据时用接口数据 |
+| `palette-card.tsx` | 单套方案卡片（palette / 指令 / 预算 / 复制区等）；指令与预算明细一致；可选实拍叠色 |
+| `recipe-scene-preview.tsx` | 结果卡：草稿 `photoBlobUrl` → `/api/blob` 实拍图 + 三色示意动效圆点 |
 | `base-color-detector.tsx` | **遗留/展示向**组件（旧 studio 风）；**主线底色逻辑以 `app/create/base-colors/page.tsx` 为准** |
 | `site-header.tsx`、`hero-canvas.tsx` | 营销/视觉区域 |
 | `create-studio.tsx` | 旧的一体化工作室演示；非创建流程主路径 |
@@ -84,7 +87,9 @@
 | 路径 | 作用 |
 |------|------|
 | `draft.ts` | **`Draft` 类型**、`STORAGE_KEY`、`loadDraft` / `patchDraft` / `clearDraft`、`canEnterStep`、`subscribeDraftUpdated` |
-| `sample-data.ts` | 静态 `RECIPES`、`MOOD_TAGS`（意愿标签单一数据源）、示例意图与检测色；**结果页占位数据** |
+| `sample-data.ts` | 静态 `RECIPES`（兜底）、`MOOD_TAGS`、类型 `RefreshRecipe` / `BudgetLineItem` 等 |
+| `generate-input-hash.ts` | 生成输入指纹（底色 + 意愿 + `regenerateSeed`），用于跳过重复请求 |
+| `refresh-generate.ts` | 服务端生成与校验：**方案 B** `computeRoomColorAxis`（锚点 + **强 intent**：keyword/标签/`textHue`）+ 暖/冷/中性气质偏移 + **neutral 意愿色相** + 辅色分叉；**焕新指令由 `pickBudget` 明细驱动**；禁用词、预算 cap、黑白名单、质感名粗检 |
 | `utils.ts` | `cn()` 等与 shadcn 配套的通用工具 |
 
 ### 文档 — `memory-bank/`（仓库根）
@@ -106,8 +111,8 @@
 | Step 1–2 多路由 + draft + Blob | 已交付 |
 | Step 3 底色提取与校正 | **主路径已交付**；`implementation-plan.md` §3.3 **预设色系**可后续补 |
 | Step 4 意愿（§4） | **已交付并已验收**（2026-05-06）；`/create/intent`、`MOOD_TAGS`、草稿与 Hydration 修复；生成仍待 Step 5 |
-| Step 5 生成 API + 强校验 | **未接**；`lastResults` 待接线 |
-| Step 6–7 结果差异化 / 历史 | 部分 UI 有，`/history` 仍为占位 |
+| Step 5 生成 API + 强校验 | **已接**：`/api/generate`、`refresh-generate`（**方案 B 锚点色盘**）、`lastGenerateInputHash` / `lastRegenerateSeed`；未做整图视觉模型；质感名/差异化以「合规优先」为口径 |
+| Step 6–7 结果差异化 / 历史 | Tab/对比/再生成前端已有；复制与 Step 6 文案验收待对齐；`/history` 仍为占位 |
 
 ---
 

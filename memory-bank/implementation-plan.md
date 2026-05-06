@@ -160,6 +160,10 @@
   - 构造超预算样例：最终输出自动降配仍 ≤200。
   - 构造黑名单物品样例：最终输出不出现黑名单。
 
+**验收状态（2026-05-06）**：Step 5.1–5.3 **规则模板版已落地**：`焕新盒子/app/api/generate/route.ts`、`焕新盒子/lib/refresh-generate.ts`；`/create/results` 调用接口并缓存 `lastResults` / `lastGenerateInputHash` / `lastRegenerateSeed`；`PaletteShowcase` 在加载或失败时不闪烁示例数据。差距（留待 Step 6 / 迭代）：复制文案与「连续再生成 Palette 必变」的统计验收、质感名校验可加强。
+
+**配色策略补充（方案 B，同日存档）**：三套方案共享**用户确认底色 RGB 平均锚点**，暖/冷/中性为**同一空间下的气质偏移**，非三套无关样板间色池；未接入整图视觉模型。
+
 ## 6. 结果页（3 套展示 + 复制 + 再生成差异化）
 
 ### Step 6.1 — `/create/results` 渲染 3 套方案（Tab + 对比）

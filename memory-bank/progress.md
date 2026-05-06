@@ -1,5 +1,23 @@
 # progress.md
 
+## 2026-05-06 — 存档：改版前配色逻辑快照（`generate-input-hash` v7）
+
+> 以下为用户要求「intent 更强驱动 + 中性套颜色改进」**之前**的约定，便于回溯。
+
+- **方案 B**：`computeRoomColorAxis` 以环境锚点为主，`hueToward(hA, hA+intentDelta, ~0.38)`，`intentDelta` 约 ±20°（`hueShift*0.36` + `textSteer` ±11°）；饱和 `satDelta*0.38`。
+- **`computeIntentPaletteBias`**：标签 `TAG_PALETTE_BIAS` + 少量正文 keyword；`hueShift` 封顶 ±54；全文哈希仅间接参与 `textHue`。
+- **三套**：warm/cool 小步拉向 46°/210°；**neutral 沿用 `axis.h` + 降饱和**，易与提取色糊成一团。
+- **辅色**：相对主色 bump ±14～16°。
+- **缓存**：`buildGenerateInputHash` **`v: 7`**。
+
+## 2026-05-06 — intent 强驱动配色 + 中性套意愿偏移（`v: 8`）
+
+- **`computeRoomColorAxis`**：`textSteer` 放大；`intentDelta` ±42°、`hueShift*0.58`；锚点混合 **~0.54**；饱和 `satDelta*0.58`、明度跟 `lightDelta` 权重上调。
+- **`computeIntentPaletteBias`**：场景/色相 keyword（书房、卧室、童、绿/蓝/紫/粉、高级质感等）；`hueShift` ±72、`satDelta` ±0.52；原有词条略加重。
+- **neutral**：主色 **`hueToward(axis.h, axis.h+neuSteer)`**，饱和不降回「贴墙灰」；辅色 bump **19°**。
+- **`capHueDeviationFromAnchor`**：**54°**；点睛饱和跟 `satDelta` 略加强。
+- **缓存**：**`v: 8`**。
+
 ## 2026-04-22 — Step 1（多路由骨架 + 守门 + draft）完成并验证
 
 - **完成内容**
@@ -102,3 +120,58 @@
 - `f71b25c`（意愿页隐藏「全部重置」）
 - `1309d26`（Hydration：`create-step-shell` 的 `title`、意愿 `mounted` 标签区）
 - `e4d39ac`（Step 4 **正式验收**记入 progress / implementation-plan / architecture；intent 标签容器 class 收尾）
+
+## 2026-05-06 — Step 5（生成 API + 规则引擎 + 结果接线）交付
+
+### 完成内容
+
+- **契约与类型**：`RefreshRecipe` 扩展可选 `budgetBreakdown` / `budgetTotal`；`BudgetLineItem`。
+- **草稿**：`lastGenerateInputHash`、`lastRegenerateSeed`；`lib/generate-input-hash.ts` 统一指纹。
+- **生成与校验**：`lib/refresh-generate.ts` — 三套 warm/cool/neutral（**方案 B**：确认底色锚点 + HSL 气质偏移）、`regenerateSeed` 扰动、禁用词替换、物品黑白名单、预算预设 + `scaleBudget`（总计 cap **200**）。
+- **API**：`POST /api/generate` 校验 body → `generateRecipesValidated`。
+- **结果页**：`/create/results` 缓存命中跳过请求；失败可重试；**再生成** 递增 seed 并刷新；`PaletteShowcase` / `PaletteCard` 展示拆分预算。
+- **UX**：加载中或错误时不展示示例 `RECIPES`，避免误判。
+
+### 验证建议（人工）
+
+1. 走完 upload → base-colors → intent → results，三套与预算展示正常。  
+2. 刷新 results：同输入同 seed 应从草稿恢复，不重复打接口（可按网络面板确认）。  
+3. 「再生成」后三套文案/色板应有可见变化（种子驱动）；换一组确认底色后 hex 应整体跟随锚点变化。  
+4. 断网或失败：仅提示与重试，不出现三套演示数据。
+
+### 备注
+
+- 仓库内 `npx tsc --noEmit` 可能仍因既有 `components/ui/form.tsx` 与 `react-hook-form` 类型导出不一致而失败，与 Step 5 新增文件无关；以页面运行与 `next build` 策略为准。
+
+### 相关提交
+
+- 本轮 Step 5 文件尚在**工作区未提交**；合入后在此补记提交 SHA。
+
+## 2026-05-06 — 收回方案 B：房间色轴 + 三套小偏移（存档）
+
+- **问题**：偏好远桩 + 强 `hueToward` / `ensureDistinctMainHue` 使三套与「同一锚点气质」脱节。  
+- **调整**：`computeRoomColorAxis`（锚点为主、意愿/标签轻调制）→ warm/cool/neutral **仅小步**推向 46°/210° 或降饱和；`capHueDeviationFromAnchor(44°)` 防飘太远；辅色 **±14°～16°** 相对主色分叉。  
+- 草稿指纹 **`v: 7`**。
+
+## 2026-05-06 — 配色意愿优先 + 标签/正文驱动（存档）
+
+- **`computeIntentPaletteBias`**：`MOOD_TAGS` 映射色相/饱和/明度倾向；正文 **keyword**（暖、清爽、极简等）叠加；`hashIntentTextHue` 稳定参与偏好扇区。
+- **主色**：`variantPreferenceHue`（暖/冷/中性桩 + bias）→ `hueToward(env, prefer, ~0.88)` → **`ensureDistinctMainHue`**（与环境锚点最少约 34°–49°）；辅色/点睛 **只跟主色** 链式衍生。
+- 草稿指纹 **`v: 5`** 刷新缓存。
+
+## 2026-05-06 — 实拍圆点映射 + 推荐色远离墙色（存档）
+
+- **实拍示意**：`RecipeScenePreview` 按 `object-contain` **真实绘制矩形**计算圆点像素坐标（`ResizeObserver` + `naturalWidth`）；去掉粗描边与硬阴影。
+- **配色**：锚点方案仍协调环境色，但主色 **更强推向暖/冷向或中性分裂色相**，饱和用「锚点 × 低权重 + 常量」抬高，点睛色相偏移加大；草稿指纹 **`v: 4`** 刷新缓存。
+
+## 2026-05-06 — 指令对齐预算 + 实拍叠色示意（存档）
+
+- **指令**：`refresh-generate` 中焕新指令改为 **`buildInstructionsFromBudget`**，预算明细中的 **每一项物品名（含数量）均写入第 1 条「换什么」**；第 2 条固定为 **「为什么」**（意图 + 环境底色 + 白名单/不大改）。
+- **结果页 UI**：`RecipeScenePreview` 在用户上传图（`/api/blob`）上叠 **主/辅/点睛** 三色呼吸圆点（非物体识别）；`PaletteCard` 文案与脚注同步。
+- **缓存**：`generate-input-hash` 草稿指纹 **`v: 3`**，避免沿用旧 `lastResults` 与新指令逻辑不一致。
+
+## 2026-05-06 — 产品方案 B：锚点色盘 + 三套气质（存档）
+
+- **决策**：保留 warm / cool / neutral 三套，但**不再使用三套独立固定色池**；改为由 **`confirmedBaseColors` hex 的 RGB 平均** 得环境锚点，再在同一锚点上做 HSL 气质偏移（暖向琥珀、冷向灰绿月白、中性降饱和），辅色/点睛由锚点衍生。
+- **实现**：`焕新盒子/lib/refresh-generate.ts` 内 `averageAnchorHex`、`paletteAnchoredVariant` 等；**不读照片像素**，与上传图的关系仍通过用户确认的底色间接绑定。
+- **文档**：`memory-bank/architecture.md` 核心原则已记一笔。

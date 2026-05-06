@@ -14,6 +14,10 @@ export type Draft = {
   intentText: string
   intentMoodTags: string[]
   lastResults: unknown | null
+  /** 与生成输入 + regenerateSeed 对齐；一致时可复用 lastResults */
+  lastGenerateInputHash: string
+  /** 再生成递增值，参与 hash */
+  lastRegenerateSeed: number
   updatedAt: number
 }
 
@@ -26,6 +30,8 @@ const EMPTY_DRAFT: Draft = {
   intentText: "",
   intentMoodTags: [],
   lastResults: null,
+  lastGenerateInputHash: "",
+  lastRegenerateSeed: 0,
   updatedAt: Date.now(),
 }
 
@@ -49,6 +55,14 @@ export function loadDraft(): Draft {
       intentMoodTags: Array.isArray((parsed as any).intentMoodTags)
         ? ((parsed as any).intentMoodTags as string[])
         : [],
+      lastGenerateInputHash:
+        typeof (parsed as any).lastGenerateInputHash === "string"
+          ? ((parsed as any).lastGenerateInputHash as string)
+          : "",
+      lastRegenerateSeed:
+        typeof (parsed as any).lastRegenerateSeed === "number"
+          ? ((parsed as any).lastRegenerateSeed as number)
+          : 0,
       updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : Date.now(),
     }
   } catch {

@@ -4,6 +4,14 @@ export interface PaletteColor {
   role: "主色" | "辅助色" | "点睛色"
 }
 
+/** 生成结果预算拆分（Step 5 契约） */
+export interface BudgetLineItem {
+  itemName: string
+  unitPrice: number
+  qty: number
+  subtotal: number
+}
+
 export interface RefreshRecipe {
   id: "warm" | "cool" | "neutral"
   title: string
@@ -18,7 +26,11 @@ export interface RefreshRecipe {
     xiaohongshu: string[]
     taobao: string[]
   }
+  /** 展示用摘要，如「≤ 188 元」 */
   budget: string
+  /** 按物品拆分；与 budgetTotal 同时存在时以明细为准展示 */
+  budgetBreakdown?: BudgetLineItem[]
+  budgetTotal?: number
 }
 
 export const MOOD_TAGS = [
