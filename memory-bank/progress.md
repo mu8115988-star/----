@@ -18,6 +18,14 @@
 - **`capHueDeviationFromAnchor`**：**54°**；点睛饱和跟 `satDelta` 略加强。
 - **缓存**：**`v: 8`**。
 
+## 2026-05-06 — `guideSteps` 结构化焕新指令（规则生成，`v: 9`）
+
+- **`RefreshRecipe.guideSteps`**：每条预算行对应「加什么 / 为什么 / 怎么放」；由 `generateRecipesValidated` 在 `finalizeRecipe` 之后规则填充。
+- **`instructions`**：仍生成两条摘要，供导出与旧缓存无 `guideSteps` 时 UI 回退。
+- **`palette-card`**：`guideSteps?.length` 则渲染分项卡片，否则沿用编号列表。
+- **`guide-steps-llm.ts`**：仅占位注释，尚未接线 LLM。
+- **缓存**：**`v: 9`**（与生成契约对齐，促使客户端重新请求 `/api/generate`）。
+
 ## 2026-04-22 — Step 1（多路由骨架 + 守门 + draft）完成并验证
 
 - **完成内容**

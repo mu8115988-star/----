@@ -12,6 +12,18 @@ export interface BudgetLineItem {
   subtotal: number
 }
 
+/** 每条预算明细对应的行动指引（规则生成；将来可换为 LLM，字段保持稳定） */
+export interface RefreshGuideStep {
+  itemName: string
+  qty: number
+  /** 加什么 */
+  what: string
+  /** 为什么 */
+  why: string
+  /** 怎么放 */
+  where: string
+}
+
 export interface RefreshRecipe {
   id: "warm" | "cool" | "neutral"
   title: string
@@ -31,6 +43,8 @@ export interface RefreshRecipe {
   /** 按物品拆分；与 budgetTotal 同时存在时以明细为准展示 */
   budgetBreakdown?: BudgetLineItem[]
   budgetTotal?: number
+  /** 有值时 UI 按物品展示「加什么 / 为什么 / 怎么放」；缺省时仍用 instructions */
+  guideSteps?: RefreshGuideStep[]
 }
 
 export const MOOD_TAGS = [

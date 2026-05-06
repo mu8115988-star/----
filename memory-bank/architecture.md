@@ -75,7 +75,7 @@
 | `create-step-shell.tsx` | 步骤通用外壳：标题区、可选 `description`、守门重定向、`nextGuard`、`subscribeDraftUpdated` 刷新下一步按钮 |
 | `photo-uploader.tsx` | 上传区：拖拽/选择、`object-contain` 预览、换一张、底部状态文案（不与画面重叠） |
 | `palette-showcase.tsx` | 结果 Tab + 对比卡片；**加载中/错误时不展示示例**，有三套接口数据时用接口数据 |
-| `palette-card.tsx` | 单套方案卡片（palette / 指令 / 预算 / 复制区等）；指令与预算明细一致；可选实拍叠色 |
+| `palette-card.tsx` | 单套方案卡片（palette / 指令 / 预算 / 复制区等）；若 `recipe.guideSteps` 有值则按预算行展示「加什么 / 为什么 / 怎么放」，否则沿用 `instructions` 两条；静态 `RECIPES` 兜底无 `guideSteps` |
 | `recipe-scene-preview.tsx` | 结果卡：草稿 `photoBlobUrl` → `/api/blob` 实拍图 + 三色示意动效圆点 |
 | `base-color-detector.tsx` | **遗留/展示向**组件（旧 studio 风）；**主线底色逻辑以 `app/create/base-colors/page.tsx` 为准** |
 | `site-header.tsx`、`hero-canvas.tsx` | 营销/视觉区域 |
@@ -88,8 +88,9 @@
 |------|------|
 | `draft.ts` | **`Draft` 类型**、`STORAGE_KEY`、`loadDraft` / `patchDraft` / `clearDraft`、`canEnterStep`、`subscribeDraftUpdated` |
 | `sample-data.ts` | 静态 `RECIPES`（兜底）、`MOOD_TAGS`、类型 `RefreshRecipe` / `BudgetLineItem` 等 |
-| `generate-input-hash.ts` | 生成输入指纹（底色 + 意愿 + `regenerateSeed`），用于跳过重复请求 |
-| `refresh-generate.ts` | 服务端生成与校验：**方案 B** `computeRoomColorAxis`（锚点 + **强 intent**：keyword/标签/`textHue`）+ 暖/冷/中性气质偏移 + **neutral 意愿色相** + 辅色分叉；**焕新指令由 `pickBudget` 明细驱动**；禁用词、预算 cap、黑白名单、质感名粗检 |
+| `generate-input-hash.ts` | 生成输入指纹（底色 + 意愿 + `regenerateSeed`），用于跳过重复请求；契约版本字段 `v` 变更会触发重新请求（含 `guideSteps` 上线后 bump） |
+| `refresh-generate.ts` | 服务端生成与校验：**方案 B** `computeRoomColorAxis`（锚点 + **强 intent**：keyword/标签/`textHue`）+ 暖/冷/中性气质偏移 + **neutral 意愿色相** + 辅色分叉；**焕新指令由 `pickBudget` 明细驱动**；`generateRecipesValidated` 在 `finalizeRecipe` 后附加规则生成的 **`guideSteps`**（与 `instructions` 并存）；禁用词、预算 cap、黑白名单、质感名粗检 |
+| `guide-steps-llm.ts` | **占位**：未来 LLM 生成 `guideSteps` 的接线说明（当前未调用） |
 | `utils.ts` | `cn()` 等与 shadcn 配套的通用工具 |
 
 ### 文档 — `memory-bank/`（仓库根）

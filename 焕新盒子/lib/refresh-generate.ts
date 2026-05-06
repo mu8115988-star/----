@@ -3,7 +3,7 @@
  * 仅应由 Route Handler 引用，勿打进客户端 bundle。
  */
 import type { BaseColor } from "./draft"
-import type { BudgetLineItem, PaletteColor, RefreshRecipe } from "./sample-data"
+import type { BudgetLineItem, PaletteColor, RefreshGuideStep, RefreshRecipe } from "./sample-data"
 import { MOOD_TAGS } from "./sample-data"
 
 export type GenerateBody = {
@@ -61,6 +61,11 @@ function stripBlacklistInstruction(s: string): string {
   return sanitizeText(
     "选用清单内软装：一件棉麻桌布理顺台面层次，再配一只桌面收纳盒收拢杂物，小成本完成焕新。",
   )
+}
+
+function stripBlacklistGuideField(s: string): string {
+  if (!BLACKLIST_RE.test(s)) return sanitizeText(s)
+  return sanitizeText("选用清单内软装小件，避免墙漆等大改动。")
 }
 
 function isCrudeColorName(name: string): boolean {
@@ -570,6 +575,47 @@ function buildInstructionsFromBudget(
   return [stripBlacklistInstruction(line1), stripBlacklistInstruction(line2)].slice(0, 2)
 }
 
+/** 按预算行生成结构化指引（规则模板）；LLM 接入时可替换本函数产出，字段保持一致 */
+function buildGuideStepsFromBudget(
+  lines: BudgetLineItem[],
+  intentSnippet: string,
+  baseHint: string,
+  palette: PaletteColor[],
+): RefreshGuideStep[] {
+  const main = palette[0]
+  const sec = palette[1]
+  const acc = palette[2]
+  const intentShort = intentSnippet.slice(0, 44) || "这一角"
+  const whereTemplates = [
+    "落在视线最常停留的台面外侧或中层高度，留出打理缝隙，勿挡主光源。",
+    "靠主力活动区一侧摆放，与相邻器物错开高度，避免三件挤在同一竖线上。",
+    "放在构图三角区的次要锚点；大件贴近主色铺陈面，点睛只占小面积。",
+  ]
+  return lines.map((line, i) => {
+    const name = sanitizeText(line.itemName)
+    const qty = line.qty
+    const label = qty > 1 ? `${name}×${qty}` : name
+    const roleHint =
+      i % 3 === 0
+        ? `主色「${main?.name ?? "主色"}」铺陈面`
+        : i % 3 === 1
+          ? `辅色「${sec?.name ?? "辅色"}」做过渡`
+          : `点睛色「${acc?.name ?? "点睛色"}」做小面积点缀`
+    const what = sanitizeText(`添置或替换「${label}」，色彩与质感贴近${roleHint}；圆点示意仅表达三色角色，非物体识别。`)
+    const why = sanitizeText(
+      `呼应「${intentShort}」，并与已确认环境底色（${baseHint}）衔接；物品在白名单内，不做墙漆等大改动。`,
+    )
+    const where = sanitizeText(whereTemplates[i % whereTemplates.length])
+    return {
+      itemName: name,
+      qty,
+      what: stripBlacklistGuideField(what),
+      why: stripBlacklistGuideField(why),
+      where: stripBlacklistGuideField(where),
+    }
+  })
+}
+
 function recipeKeywords(
   palette: PaletteColor[],
   moodStr: string,
@@ -698,8 +744,20 @@ function finalizeRecipe(r: RefreshRecipe, paletteSeed: number): RefreshRecipe {
 
 export function generateRecipesValidated(input: GenerateBody): RefreshRecipe[] {
   const seed = numSeed(input)
+  const moodStr = moodLabels(input.intentMoodTags)
+  const intentSnippet =
+    sanitizeText(input.intentText.trim()) ||
+    (moodStr ? `偏${moodStr}` : "更利落、更耐看的一角")
+  const baseHint = baseSummary(input.confirmedBaseColors)
   const rough = generateRecipes(input)
-  return rough.map((r, i) => finalizeRecipe(r, seed + i * 17 + (r.id === "warm" ? 1 : r.id === "cool" ? 3 : 5)))
+  return rough.map((r, i) => {
+    const finalized = finalizeRecipe(r, seed + i * 17 + (r.id === "warm" ? 1 : r.id === "cool" ? 3 : 5))
+    const bd = finalized.budgetBreakdown ?? []
+    return {
+      ...finalized,
+      guideSteps: bd.length ? buildGuideStepsFromBudget(bd, intentSnippet, baseHint, finalized.palette) : undefined,
+    }
+  })
 }
 
 export function validateGenerateBody(body: unknown): { ok: true; data: GenerateBody } | { ok: false; error: string } {
