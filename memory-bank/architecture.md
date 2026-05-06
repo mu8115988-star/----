@@ -116,3 +116,4 @@
 1. **不要在客户端组件的 `useState( () => loadDraft() )` Initializer 里读 localStorage** — 会与 SSR 首帧不一致导致 Hydration 报错；应首帧空值 + `useEffect` 同步。
 2. **不要用 `useEffect` 在 `photoSrc` 变化后无条件覆盖「已加载」** — 缓存图 `onLoad` 可能早于 effect，导致加载遮罩卡死；用 **decoded key** 或与 URL 绑定的 `key`。
 3. **`object-cover` + 固定 `aspect-ratio`** 会裁切竖图；产品向预览已改为 **`object-contain` + 视口高度上限**。
+4. **`title=""` 与 Hydration**：不要给按钮等元素设**空字符串** `title`（SSR 与客户端对「空属性」序列化可能不一致）；无提示时用 `undefined` 省略属性。意愿页氛围标签在 **`mounted` 后再渲染**，避免首帧依赖与扩展干扰导致选中态不一致。

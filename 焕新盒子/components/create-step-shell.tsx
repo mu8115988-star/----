@@ -132,7 +132,11 @@ export function CreateStepShell({
               onClick={() => router.push(nextHref)}
               disabled={!nextStatus.ok}
               className="rounded-full border-2 border-primary bg-primary px-5 py-2 text-sm font-semibold text-card shadow-[3px_3px_0_0_var(--primary)] disabled:opacity-40"
-              title={nextStatus.ok ? "" : nextStatus.missing}
+              title={
+                !nextStatus.ok && "missing" in nextStatus && nextStatus.missing
+                  ? nextStatus.missing
+                  : undefined
+              }
             >
               下一步
             </button>

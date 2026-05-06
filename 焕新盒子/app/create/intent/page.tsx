@@ -6,8 +6,13 @@ import { loadDraft, patchDraft, subscribeDraftUpdated } from "@/lib/draft"
 import { MOOD_TAGS } from "@/lib/sample-data"
 
 export default function IntentStepPage() {
+  const [mounted, setMounted] = useState(false)
   const [text, setText] = useState("")
   const [moods, setMoods] = useState<string[]>([])
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   useEffect(() => {
     const sync = () => {
@@ -60,27 +65,28 @@ export default function IntentStepPage() {
           <p className="mb-2 text-xs text-primary/55">
             标签在 PRD 核心五项基础上已扩展，便于细分表达；任选其一即可与文字组合。
           </p>
-          <div className="flex flex-wrap gap-2">
-            {MOOD_TAGS.map((m) => {
-              const active = moods.includes(m.id)
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  title={m.hint}
-                  onClick={() => {
-                    const next = active ? moods.filter((x) => x !== m.id) : [...moods, m.id]
-                    setMoods(next)
-                    patchDraft({ intentMoodTags: next })
-                  }}
-                  className={`rounded-full border-2 border-primary px-4 py-1.5 text-sm font-semibold shadow-[3px_3px_0_0_var(--primary)] ${
-                    active ? "bg-primary text-card" : "bg-card text-primary"
-                  }`}
-                >
-                  {m.label}
-                </button>
-              )
-            })}
+          <div className="flex min-h-[2.75rem] flex-wrap gap-2">
+            {mounted &&
+              MOOD_TAGS.map((m) => {
+                const active = moods.includes(m.id)
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    title={m.hint}
+                    onClick={() => {
+                      const next = active ? moods.filter((x) => x !== m.id) : [...moods, m.id]
+                      setMoods(next)
+                      patchDraft({ intentMoodTags: next })
+                    }}
+                    className={`rounded-full border-2 border-primary px-4 py-1.5 text-sm font-semibold shadow-[3px_3px_0_0_var(--primary)] ${
+                      active ? "bg-primary text-card" : "bg-card text-primary"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                )
+              })}
           </div>
         </div>
 
