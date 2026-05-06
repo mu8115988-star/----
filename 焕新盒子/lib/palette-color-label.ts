@@ -65,22 +65,26 @@ export function describeHslChinese(h: number, s: number, l: number): string {
             ? "黄绿"
             : hh < 155
               ? "绿"
-              : hh < 205
+              : hh < 200
                 ? "青绿"
-                : hh < 250
+                : hh < 232
                   ? "青"
-                  : hh < 290
+                  : hh < 268
                     ? "蓝"
-                    : hh < 330
-                      ? "紫"
-                      : "玫红"
+                    : hh < 298
+                      ? "蓝紫"
+                      : hh < 322
+                        ? "紫"
+                        : hh < 348
+                          ? "玫红"
+                          : "红"
 
   const lit = l >= 0.66 ? "浅" : l <= 0.36 ? "深" : ""
   const mute = s < 0.22 ? "柔" : ""
 
   let temper = ""
-  if (hh >= 195 && hh <= 278 && s >= 0.13) temper = "偏冷"
-  else if ((hh <= 52 || hh >= 328) && s >= 0.13) temper = "偏暖"
+  if (hh >= 195 && hh <= 268 && s >= 0.13) temper = "偏冷"
+  else if ((hh <= 52 || hh >= 322) && s >= 0.13) temper = "偏暖"
 
   const core = `${lit}${mute}${hue}`
   if (temper) return `${temper}的${core}`

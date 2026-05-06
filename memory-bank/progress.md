@@ -1,5 +1,10 @@
 # progress.md
 
+## 2026-05-06 — 色卡中文描述：修正紫/蓝分界（`palette-color-label`）
+
+- **问题**：HSL 约 **268°–298°**（如 **`#B45EDF`**）曾被标成「蓝」，实为 **蓝紫/紫**。  
+- **修复**：拆出 **蓝 / 蓝紫 / 紫 / 玫红** 分段；`buildGenerateInputHash` **`v: 12`**。
+
 ## 2026-05-06 — 存档：暂不接入 LLM；梦幻/少女规则增强
 
 - **决策全文**：`memory-bank/intent-color-no-llm.md`。  

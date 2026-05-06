@@ -103,6 +103,7 @@
 | `design-document.md` | PRD：范围、规则、验收口径 |
 | `implementation-plan.md` | 分 Step 实施清单与验证测试 |
 | `tech-stack.md` | 技术选型 |
+| `intent-color-no-llm.md` | **存档**：配色不接入 LLM、仅规则迭代与 `dreamyPinkWeight` 轨说明 |
 | `architecture.md` | 本文件：架构 + **强制阅读习惯** |
 | `progress.md` | 按日期的里程碑与提交索引 |
 
@@ -115,7 +116,7 @@
 | Step 1–2 多路由 + draft + Blob | 已交付 |
 | Step 3 底色提取与校正 | **主路径已交付**；`implementation-plan.md` §3.3 **预设色系**可后续补 |
 | Step 4 意愿（§4） | **已交付并已验收**（2026-05-06）；`/create/intent`、`MOOD_TAGS`、草稿与 Hydration 修复 |
-| Step 5 生成 API + 强校验 | **已完成**（2026-05-06）：`POST /api/generate`、`refresh-generate`（方案 B + **A2/B2** + **梦幻意愿规则轨**，见 `intent-color-no-llm.md`）、`generate-input-hash` **v:11** 起；未做整图视觉模型 |
+| Step 5 生成 API + 强校验 | **已完成**（2026-05-06）：`POST /api/generate`、`refresh-generate`（方案 B + **A2/B2** + **梦幻意愿规则轨**）、`palette-color-label`（蓝/蓝紫分界）、`generate-input-hash` **v:12** 起；未做整图视觉模型 |
 | Step 6–7 结果页体验 / 历史 | Step **6.1–6.3 已交付**：对比条含预算、复制成功/失败反馈与一键复制全部词、`numSeed` 再生成扩散、再生成按钮态与横幅；**`/history` 仍占位**（Step 7） |
 
 ---
