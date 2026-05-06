@@ -86,6 +86,7 @@
 
 | 路径 | 作用 |
 |------|------|
+| `palette-color-label.ts` | **B2 色卡名**：`#HEX · HSL 中文描述`；`keywordHueSnippetFromPaletteName` 供搜索词去 HEX |
 | `copy-text.ts` | `copyPlainText`：剪贴板封装，供 `CopyChip` / 一键复制 |
 | `draft.ts` | **`Draft` 类型**、`STORAGE_KEY`、`loadDraft` / `patchDraft` / `clearDraft`、`canEnterStep`、`subscribeDraftUpdated` |
 | `sample-data.ts` | 静态 `RECIPES`（兜底）、`MOOD_TAGS`、类型 `RefreshRecipe` / `BudgetLineItem` 等 |
@@ -114,7 +115,7 @@
 | Step 1–2 多路由 + draft + Blob | 已交付 |
 | Step 3 底色提取与校正 | **主路径已交付**；`implementation-plan.md` §3.3 **预设色系**可后续补 |
 | Step 4 意愿（§4） | **已交付并已验收**（2026-05-06）；`/create/intent`、`MOOD_TAGS`、草稿与 Hydration 修复 |
-| Step 5 生成 API + 强校验 | **已完成**（2026-05-06）：`POST /api/generate`、`refresh-generate`（方案 B）、响应含 **`guideSteps`** + `instructions`、**`regenerateSeed`→`numSeed`**、`generate-input-hash` **v:9**；未做整图视觉模型 |
+| Step 5 生成 API + 强校验 | **已完成**（2026-05-06）：`POST /api/generate`、`refresh-generate`（方案 B + **A2 三套略拉开** + **B2 色卡命名**）、`generate-input-hash` **v:10** 起；未做整图视觉模型 |
 | Step 6–7 结果页体验 / 历史 | Step **6.1–6.3 已交付**：对比条含预算、复制成功/失败反馈与一键复制全部词、`numSeed` 再生成扩散、再生成按钮态与横幅；**`/history` 仍占位**（Step 7） |
 
 ---

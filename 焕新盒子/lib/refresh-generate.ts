@@ -3,6 +3,10 @@
  * 仅应由 Route Handler 引用，勿打进客户端 bundle。
  */
 import type { BaseColor } from "./draft"
+import {
+  formatPaletteColorLabel,
+  keywordHueSnippetFromPaletteName,
+} from "./palette-color-label"
 import type { BudgetLineItem, PaletteColor, RefreshGuideStep, RefreshRecipe } from "./sample-data"
 import { MOOD_TAGS } from "./sample-data"
 
@@ -75,18 +79,12 @@ function isCrudeColorName(name: string): boolean {
 }
 
 function fixPalette(pl: PaletteColor[], seed: number): PaletteColor[] {
-  const fallback = [
-    { name: "燕麦奶油", hex: "#E8D4B0" },
-    { name: "雾灰原石", hex: "#A8A39A" },
-    { name: "鼠尾草绿", hex: "#9CAF96" },
-    { name: "雾霾月白", hex: "#D6DEE0" },
-    { name: "陶土赤橘", hex: "#C46B4B" },
-    { name: "裸粉石膏", hex: "#D9B4A2" },
-  ]
+  const fallbackHex = ["#E8D4B0", "#A8A39A", "#9CAF96", "#D6DEE0", "#C46B4B", "#D9B4A2"]
   return pl.map((p, i) => {
     if (!isCrudeColorName(p.name)) return { ...p, name: sanitizeText(p.name) }
-    const fb = fallback[(seed + i * 7) % fallback.length]
-    return { ...p, name: fb.name, hex: p.hex || fb.hex }
+    const fb = fallbackHex[(seed + i * 7) % fallbackHex.length]
+    const hex = (p.hex && /^#[0-9a-fA-F]{6}$/.test(p.hex.trim()) ? p.hex.trim() : fb).toUpperCase()
+    return { ...p, name: sanitizeText(formatPaletteColorLabel(hex)), hex }
   })
 }
 
@@ -372,34 +370,6 @@ function averageAnchorHex(colors: BaseColor[]): string {
   return rgbToHex(r / n, g / n, b / n)
 }
 
-const NAME_MAIN_WARM = ["烤奶茶釉", "杏仁薄雾", "陶泥晨光", "蜂蜜燕麦", "柿子雾面", "肉桂奶盖"]
-const NAME_SEC_WARM = ["燕麦奶油", "奶茶雾白", "裸杏石膏", "小麦胚芽", "枫糖薄纱", "奶油亚麻"]
-const NAME_ACC_WARM = ["赤陶点睛", "琥珀雾金", "蜜桃锈感", "焦糖琉璃", "陶釉橘棕", "日落铜边"]
-
-const NAME_MAIN_COOL = ["鼠尾薄雾", "冰川米灰", "青瓷灰绿", "雨灰月白", "海水雾蓝", "薄荷岩灰"]
-const NAME_SEC_COOL = ["雾霾月白", "珍珠灰蓝", "云母银灰", "浅海泡沫", "冰川珍珠", "雾松灰绿"]
-const NAME_ACC_COOL = ["深海松绿", "釉面青瓷", "石墨湖蓝", "冷杉雾绿", "钢蓝点缀", "冰岛苔绿"]
-
-const NAME_MAIN_NEU = ["奶盐沙色", "亚麻秩序", "燕麦石墨", "雾灰原石", "米灰秩序", "纸浆暖灰"]
-const NAME_SEC_NEU = ["石墨雾灰", "水泥雾白", "砂岩淡灰", "云灰层次", "烟灰亚麻", "浅铸灰"]
-const NAME_ACC_NEU = ["裸粉石膏", "燕麦可可", "茶渍灰褐", "赤陶微痕", "可可雾灰", "陶灰点缀"]
-
-function pickAnchoredName(
-  variant: "warm" | "cool" | "neutral",
-  role: "主色" | "辅助色" | "点睛色",
-  seed: number,
-  salt: number,
-): string {
-  const m =
-    variant === "warm" ? NAME_MAIN_WARM : variant === "cool" ? NAME_MAIN_COOL : NAME_MAIN_NEU
-  const s =
-    variant === "warm" ? NAME_SEC_WARM : variant === "cool" ? NAME_SEC_COOL : NAME_SEC_NEU
-  const a =
-    variant === "warm" ? NAME_ACC_WARM : variant === "cool" ? NAME_ACC_COOL : NAME_ACC_NEU
-  const pool = role === "主色" ? m : role === "辅助色" ? s : a
-  return pool[(seed + salt * 13) % pool.length]!
-}
-
 /**
  * 方案 B 三色盘：共享 **computeRoomColorAxis**；warm/cool/neutral 为 **同一色轴上的小气质偏移**；
  * 辅色相对主色略作色相分叉以免「同 h 只提亮」贴墙；点睛跟主色链式协调。
@@ -413,17 +383,18 @@ function paletteAnchoredVariant(
 ): PaletteColor[] {
   const rgb0 = hexToRgb(anchorHex)
   if (!rgb0) {
+    const fb = ["#D6D0C8", "#E8E4DC", "#9A8F86"] as const
     return fixPalette(
       [
-        { name: pickAnchoredName(variant, "主色", seed, 1), hex: "#D6D0C8", role: "主色" },
-        { name: pickAnchoredName(variant, "辅助色", seed, 2), hex: "#E8E4DC", role: "辅助色" },
-        { name: pickAnchoredName(variant, "点睛色", seed, 3), hex: "#9A8F86", role: "点睛色" },
+        { name: formatPaletteColorLabel(fb[0]), hex: fb[0], role: "主色" },
+        { name: formatPaletteColorLabel(fb[1]), hex: fb[1], role: "辅助色" },
+        { name: formatPaletteColorLabel(fb[2]), hex: fb[2], role: "点睛色" },
       ],
       seed,
     )
   }
 
-  const jitter = ((seed % 19) - 9) * 0.28
+  const jitter = ((seed % 19) - 9) * 0.34
   const salt = (variantSalt % 5) * 0.008
   const anchor = rgbToHsl(rgb0.r, rgb0.g, rgb0.b)
   const { h: hA, s: sA, l: lA } = anchor
@@ -435,22 +406,23 @@ function paletteAnchoredVariant(
   let lMain: number
 
   if (variant === "warm") {
-    hMain = hueToward(axis.h, 46, 0.22 + salt)
+    hMain = hueToward(axis.h, 46, 0.3 + salt)
     sMain = Math.min(0.54, Math.max(0.14, axis.s + 0.05 + jitter * 0.003))
     lMain = Math.min(0.82, Math.max(0.36, axis.l + 0.03 + jitter * 0.002))
   } else if (variant === "cool") {
-    hMain = hueToward(axis.h, 210, 0.2 + salt)
+    hMain = hueToward(axis.h, 210, 0.27 + salt)
     sMain = Math.min(0.5, Math.max(0.12, axis.s + 0.02 + jitter * 0.003))
     lMain = Math.min(0.83, Math.max(0.38, axis.l + 0.02 + jitter * 0.002))
   } else {
     const neuSteer = bias.hueShift * 0.5 + ((bias.textHue - 180) / 180) * 24
-    hMain = hueToward(axis.h, axis.h + neuSteer, 0.38 + salt)
+    hMain = hueToward(axis.h, axis.h + neuSteer, 0.45 + salt)
     sMain = Math.min(0.48, Math.max(0.13, axis.s * 0.84 + Math.max(0, bias.satDelta) * 0.34 + jitter * 0.003))
     lMain = Math.min(0.83, Math.max(0.38, axis.l + 0.03 + bias.lightDelta * 0.11 + jitter * 0.002))
   }
 
   hMain = nudgeMainIfNearlyWallHue(hMain, hA, variant)
-  hMain = capHueDeviationFromAnchor(hMain, hA, 54)
+  /** 用户选项 A2：略放宽相对锚点色相上限，三套更易区分 */
+  hMain = capHueDeviationFromAnchor(hMain, hA, 62)
 
   if (Math.abs(lMain - lA) < 0.06) {
     lMain = Math.min(0.8, Math.max(0.36, lA > 0.58 ? lMain - 0.08 : lMain + 0.1))
@@ -458,8 +430,8 @@ function paletteAnchoredVariant(
 
   const mainRgb = hslToRgb(hMain, sMain, lMain)
 
-  const secBump = variant === "warm" ? 17 : variant === "cool" ? -15 : 19
-  let hSec = hueToward(hMain, hMain + secBump + ((seed + variantSalt) % 5) - 2, 0.42)
+  const secBump = variant === "warm" ? 21 : variant === "cool" ? -18 : 23
+  let hSec = hueToward(hMain, hMain + secBump + ((seed + variantSalt) % 7) - 3, 0.44)
   if (hueCircDist(hSec, hMain) < 10) {
     hSec = hueToward(hMain, hMain + secBump, 0.75)
   }
@@ -467,28 +439,31 @@ function paletteAnchoredVariant(
   const lSec = Math.min(0.9, lMain + 0.12)
 
   const secRgb = hslToRgb(hSec, sSec, lSec)
-  const accHue = hueToward(hMain, hMain + 92 + (seed % 9) * 4 + variantSalt, 1)
+  const accHue = hueToward(hMain, hMain + 90 + (seed % 11) * 5 + variantSalt * 2, 1)
   const accRgb = hslToRgb(
     accHue,
     Math.min(0.62, Math.max(0.22, sMain * 1.06 + 0.11 + Math.max(0, bias.satDelta) * 0.18)),
     Math.max(0.22, Math.min(0.55, lMain - 0.09)),
   )
 
+  const hexMain = rgbToHex(mainRgb.r, mainRgb.g, mainRgb.b)
+  const hexSec = rgbToHex(secRgb.r, secRgb.g, secRgb.b)
+  const hexAcc = rgbToHex(accRgb.r, accRgb.g, accRgb.b)
   return fixPalette(
     [
       {
-        name: pickAnchoredName(variant, "主色", seed, variantSalt),
-        hex: rgbToHex(mainRgb.r, mainRgb.g, mainRgb.b),
+        name: formatPaletteColorLabel(hexMain),
+        hex: hexMain,
         role: "主色",
       },
       {
-        name: pickAnchoredName(variant, "辅助色", seed, variantSalt + 4),
-        hex: rgbToHex(secRgb.r, secRgb.g, secRgb.b),
+        name: formatPaletteColorLabel(hexSec),
+        hex: hexSec,
         role: "辅助色",
       },
       {
-        name: pickAnchoredName(variant, "点睛色", seed, variantSalt + 8),
-        hex: rgbToHex(accRgb.r, accRgb.g, accRgb.b),
+        name: formatPaletteColorLabel(hexAcc),
+        hex: hexAcc,
         role: "点睛色",
       },
     ],
@@ -623,8 +598,8 @@ function recipeKeywords(
   moodStr: string,
   seed: number,
 ): { xiaohongshu: string[]; taobao: string[] } {
-  const main = palette[0]?.name ?? "奶油色"
-  const pop = palette[2]?.name ?? "点睛色"
+  const main = keywordHueSnippetFromPaletteName(palette[0]?.name ?? "")
+  const pop = keywordHueSnippetFromPaletteName(palette[2]?.name ?? "")
   const xhs = [
     sanitizeText(`${moodStr} 角落焕新 ${main}`),
     sanitizeText(`小户型 ${main} 桌面灵感`),

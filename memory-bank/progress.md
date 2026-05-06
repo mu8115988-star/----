@@ -1,5 +1,13 @@
 # progress.md
 
+## 2026-05-06 — 已选 **A2 + B2** 并落地（配色略拉开 + `#HEX ·` 描述命名）
+
+- **A2**：`paletteAnchoredVariant` 向暖/冷/中性目标混合略增；辅色角度与扰动略增；`capHueDeviationFromAnchor` **54°→62°**；jitter 略增。  
+- **B2**：`焕新盒子/lib/palette-color-label.ts`；色卡 `name` 为 **`#RRGGBB · HSL 规则中文描述**；文艺词库已移除；`recipeKeywords` 用描述尾段。  
+- **UI**：`palette-card` 色块下方允许换行展示长名称。  
+- **缓存**：`buildGenerateInputHash` **`v: 10`**。  
+- **决策档**：`memory-bank/pending-choices-palette.md` 已填决策记录。
+
 ## 2026-05-06 — 配色差异化 & 色卡命名：待定选项已存档
 
 - 选项清单（含 A1–A3、B1–B3）：**`memory-bank/pending-choices-palette.md`**。请你回复组合（如 **`A2 + B2`**）后再改生成器与 UI。

@@ -1,3 +1,5 @@
+import { formatPaletteColorLabel } from "./palette-color-label"
+
 export interface PaletteColor {
   name: string
   hex: string
@@ -82,9 +84,9 @@ export const RECIPES: RefreshRecipe[] = [
     temperature: "暖色调",
     mood: "治愈 · 包裹感",
     palette: [
-      { name: "燕麦奶油", hex: "#E8D4B0", role: "主色" },
-      { name: "陶土赤橘", hex: "#C46B4B", role: "辅助色" },
-      { name: "黄铜金", hex: "#B08D3E", role: "点睛色" },
+      { name: formatPaletteColorLabel("#E8D4B0"), hex: "#E8D4B0", role: "主色" },
+      { name: formatPaletteColorLabel("#C46B4B"), hex: "#C46B4B", role: "辅助色" },
+      { name: formatPaletteColorLabel("#B08D3E"), hex: "#B08D3E", role: "点睛色" },
     ],
     instructions: [
       "换一张燕麦色棉麻桌布，盖住约 1/2 桌面，让木纹变得不那么「跳」",
@@ -115,9 +117,9 @@ export const RECIPES: RefreshRecipe[] = [
     temperature: "冷色调",
     mood: "静谧 · 呼吸感",
     palette: [
-      { name: "鼠尾草绿", hex: "#9CAF96", role: "主色" },
-      { name: "雾霾月白", hex: "#D6DEE0", role: "辅助色" },
-      { name: "釉面青瓷", hex: "#6A8E94", role: "点睛色" },
+      { name: formatPaletteColorLabel("#9CAF96"), hex: "#9CAF96", role: "主色" },
+      { name: formatPaletteColorLabel("#D6DEE0"), hex: "#D6DEE0", role: "辅助色" },
+      { name: formatPaletteColorLabel("#6A8E94"), hex: "#6A8E94", role: "点睛色" },
     ],
     instructions: [
       "换一块鼠尾草绿的亚麻桌旗（窄款约 30cm 宽），压在桌面偏侧",
@@ -148,9 +150,9 @@ export const RECIPES: RefreshRecipe[] = [
     temperature: "中性色",
     mood: "极简 · 利索",
     palette: [
-      { name: "奶盐米白", hex: "#EFE9DC", role: "主色" },
-      { name: "雾灰原石", hex: "#A8A39A", role: "辅助色" },
-      { name: "裸粉石膏", hex: "#D9B4A2", role: "点睛色" },
+      { name: formatPaletteColorLabel("#EFE9DC"), hex: "#EFE9DC", role: "主色" },
+      { name: formatPaletteColorLabel("#A8A39A"), hex: "#A8A39A", role: "辅助色" },
+      { name: formatPaletteColorLabel("#D9B4A2"), hex: "#D9B4A2", role: "点睛色" },
     ],
     instructions: [
       "换一个米白针织收纳筐，把散乱的线和本子藏进去（约 20cm 立方）",

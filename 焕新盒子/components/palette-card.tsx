@@ -111,11 +111,11 @@ export function PaletteCard({ recipe, scenePhotoBlobUrl = null }: Props) {
                   )}
                   <DoodleSquiggle className="absolute inset-x-3 bottom-2 h-4 w-[calc(100%-1.5rem)] text-primary/40" />
                 </div>
-                <div className="flex items-center justify-between gap-2 bg-card px-3 py-2">
-                  <p className="font-display text-base text-primary">{color.name}</p>
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-primary/60">
-                    {color.hex}
+                <div className="flex flex-col gap-1 bg-card px-3 py-2.5 text-left">
+                  <p className="font-display text-sm leading-snug text-primary break-words md:text-[15px]">
+                    {color.name}
                   </p>
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-primary/55">{color.hex}</p>
                 </div>
               </button>
             )

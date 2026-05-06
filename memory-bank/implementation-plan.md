@@ -166,7 +166,7 @@
 
 - **5.1**：`POST /api/generate` → **`GenerateApiSuccessBody`**（`焕新盒子/lib/generate-api.ts`）：`recipes` 长度 3，字段含 palette、`instructions`（≤2）、psychology、balance、keywords、budget 明细与合计、**`guideSteps`（规则生成）**；请求含 **`regenerateSeed`**，写入 `numSeed` 首项以驱动再生成差异化。
 - **5.2–5.3**：`焕新盒子/lib/refresh-generate.ts` 规则生成 + `finalizeRecipe` 缩放预算；禁用词替换、白/黑名单、`fixPalette` 粗检质感名；`generateRecipesValidated` 出口前一致。
-- **客户端缓存键**：`焕新盒子/lib/generate-input-hash.ts`（当前 **`v:9`**）与 draft `lastGenerateInputHash` / `lastRegenerateSeed` 对齐；**结果页请求与展示**（含 `PaletteShowcase` 加载态）属 **Step 6**，不重复记入 Step 5。
+- **客户端缓存键**：`焕新盒子/lib/generate-input-hash.ts`（**`v:10`** 起含 A2/B2 配色与命名变更；此前 `v:9` 为 `guideSteps` 契约）与 draft `lastGenerateInputHash` / `lastRegenerateSeed` 对齐；**结果页请求与展示**（含 `PaletteShowcase` 加载态）属 **Step 6**，不重复记入 Step 5。
 
 **Step 5 关闭后仍归 Step 6 / 迭代的项**：质感名词典可加强（非阻塞）；Step 6.2–6.3 见 §6 验收状态。
 
