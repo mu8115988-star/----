@@ -65,7 +65,7 @@ export default function IntentStepPage() {
           <p className="mb-2 text-xs text-primary/55">
             标签在 PRD 核心五项基础上已扩展，便于细分表达；任选其一即可与文字组合。
           </p>
-          <div className="flex min-h-[2.75rem] flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             {mounted &&
               MOOD_TAGS.map((m) => {
                 const active = moods.includes(m.id)

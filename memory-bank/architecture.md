@@ -55,7 +55,7 @@
 | `app/page.tsx` | 落地页；主 CTA 进入 `/create/upload` |
 | `app/create/upload/page.tsx` | **Step 1**：客户端直传 Vercel Blob → `patchDraft({ photoBlobUrl })`；嵌入 `PhotoUploader` |
 | `app/create/base-colors/page.tsx` | **Step 2/3（计划 Step 3）**：自动提色、点击取色、确认 1–3 底色、写回 draft；含 hydration-safe 挂载读盘与 `imgDecodedKey` 逻辑 |
-| `app/create/intent/page.tsx` | **Step 3（实施计划 §4）**：意愿输入；**不展示「全部重置」**（避免误清全局草稿回到上传；需清空可回 Step 1 上传页操作或使用浏览器清除站点数据） |
+| `app/create/intent/page.tsx` | **Step 3（实施计划 §4）**：意愿输入；已验收。`hideReset`。氛围标签 **`mounted` 后渲染**；`subscribeDraftUpdated`。标签数据源 `MOOD_TAGS` |
 | `app/create/results/page.tsx` | **Step 4（计划 Step 6）**：结果壳；内嵌 `PaletteShowcase`（当前仍为静态 `RECIPES`） |
 | `app/history/page.tsx` | **占位**；计划 Step 7：最近 10 条 + 恢复 draft 跳转 results |
 
@@ -105,7 +105,7 @@
 |--------|------|
 | Step 1–2 多路由 + draft + Blob | 已交付 |
 | Step 3 底色提取与校正 | **主路径已交付**；`implementation-plan.md` §3.3 **预设色系**可后续补 |
-| Step 4 意愿（§4） | **已交付**：`/create/intent` 与 `MOOD_TAGS`、草稿同步；生成仍待 Step 5 |
+| Step 4 意愿（§4） | **已交付并已验收**（2026-05-06）；`/create/intent`、`MOOD_TAGS`、草稿与 Hydration 修复；生成仍待 Step 5 |
 | Step 5 生成 API + 强校验 | **未接**；`lastResults` 待接线 |
 | Step 6–7 结果差异化 / 历史 | 部分 UI 有，`/history` 仍为占位 |
 

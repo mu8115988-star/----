@@ -90,6 +90,15 @@
 7. **标签列表**：与 `lib/sample-data.ts` 中 `MOOD_TAGS` 条数一致；悬停可见 `hint`。  
 8. **壳文案**：步骤页标题下为面向用户的草稿说明，而非「第 1 步骨架」类开发占位。
 
+### 正式验收通过（2026-05-06）
+
+- 按上文清单完成 **Step 4（实施计划 §4）** 整体验收，**结论：通过**。  
+- **体验决议**：继续保留跨访问的 `localStorage` 草稿（刷新/返回不丢）；「每次从站点进来都想全新开始」不作为当前里程碑需求，若要做可在首页 CTA 层单开「重新开始」交互。  
+- **稳定性备注**：意愿页 Hydration 经「下一步按钮 `title` 禁用外不传空串」「氛围标签仅在客户端 `mounted` 后渲染」「标签容器使用与 SSR 一致的 class（去掉易与旧构建不一致的 `min-h`）」及 **重启 `npm run dev`** 后，本地验证通过。
+
 ### 相关提交
 
 - `66a4c14`（Step 4 意愿页、`MOOD_TAGS`、shell 文案、memory-bank）
+- `f71b25c`（意愿页隐藏「全部重置」）
+- `1309d26`（Hydration：`create-step-shell` 的 `title`、意愿 `mounted` 标签区）
+- `c529496`（Step 4 **正式验收**记入 progress / implementation-plan / architecture；intent 标签容器 class 收尾）
