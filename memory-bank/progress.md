@@ -85,4 +85,4 @@
 
 ### 相关提交
 
-- （本次合入后由 `git log -1` 填写哈希）
+- `66a4c14`（Step 4 意愿页、`MOOD_TAGS`、shell 文案、memory-bank）
