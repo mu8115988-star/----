@@ -196,11 +196,14 @@ export default function BaseColorsStepPage() {
   const [extractError, setExtractError] = useState<string | null>(null)
   const [candidates, setCandidates] = useState<CandidateColor[]>([])
   const [confirmed, setConfirmed] = useState<BaseColor[]>([])
-  const [imgLoaded, setImgLoaded] = useState(false)
+  /** Avoid imgLoaded races: cached images can fire onLoad before a later effect sets "not loaded". */
+  const imgRequestKey = photoSrc ? `${photoSrc}#${extractKey}` : ""
+  const [imgDecodedKey, setImgDecodedKey] = useState("")
+  const imgDecoded = imgRequestKey !== "" && imgDecodedKey === imgRequestKey
 
   useEffect(() => {
-    setImgLoaded(false)
-  }, [photoSrc, extractKey])
+    if (!photoSrc) setImgDecodedKey("")
+  }, [photoSrc])
 
   useEffect(() => {
     candidatesRef.current = candidates
@@ -226,7 +229,7 @@ export default function BaseColorsStepPage() {
     async function run() {
       if (!photoSrc) return
       // If the photo hasn't loaded yet, wait for onLoad.
-      if (!imgLoaded) return
+      if (!imgDecoded) return
       const img = imgRef.current
       if (!img) return
 
@@ -270,7 +273,7 @@ export default function BaseColorsStepPage() {
     return () => {
       cancelled = true
     }
-  }, [photoSrc, extractKey, imgLoaded])
+  }, [photoSrc, extractKey, imgDecoded])
 
   const toggleConfirm = (c: BaseColor) => {
     const exists = confirmed.some((x) => x.hex.toUpperCase() === c.hex.toUpperCase())
@@ -330,15 +333,19 @@ export default function BaseColorsStepPage() {
                 <div className="aspect-[4/3] w-full">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
+                  key={imgRequestKey}
                   ref={imgRef}
                   src={withRetryParam(photoSrc, extractKey)}
                   alt="用于底色提取的照片"
-                  onLoad={() => setImgLoaded(true)}
-                  onError={() => setImgLoaded(false)}
+                  onLoad={() => {
+                    const k = photoSrc ? `${photoSrc}#${extractKey}` : ""
+                    setImgDecodedKey(k)
+                  }}
+                  onError={() => setImgDecodedKey("")}
                   className="absolute inset-0 h-full w-full object-cover"
                   onClick={(e) => {
                     const img = imgRef.current
-                    if (!img || !imgLoaded) return
+                    if (!img || !imgDecoded) return
                     const rect = img.getBoundingClientRect()
                     const cx = clamp((e.clientX - rect.left) / rect.width, 0, 1)
                     const cy = clamp((e.clientY - rect.top) / rect.height, 0, 1)
@@ -368,7 +375,7 @@ export default function BaseColorsStepPage() {
                   }}
                 />
 
-                {!imgLoaded && (
+                {!imgDecoded && (
                   <div className="absolute inset-0 grid place-items-center bg-secondary/40 text-sm text-primary/60">
                     正在加载图片…（如卡住可点右上角“重试”）
                   </div>
