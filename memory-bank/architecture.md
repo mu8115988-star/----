@@ -75,7 +75,7 @@
 | `create-step-shell.tsx` | 步骤通用外壳：标题区、可选 `description`、守门重定向、`nextGuard`、`subscribeDraftUpdated` 刷新下一步按钮 |
 | `photo-uploader.tsx` | 上传区：拖拽/选择、`object-contain` 预览、换一张、底部状态文案（不与画面重叠） |
 | `palette-showcase.tsx` | 结果 Tab + 对比卡片；**加载中/错误时不展示示例**，有三套接口数据时用接口数据 |
-| `palette-card.tsx` | 单套方案卡片（palette / 指令 / 预算 / 复制区等）；若 `recipe.guideSteps` 有值则按预算行展示「加什么 / 怎么放」（`why` 仍可由服务端生成，界面不展示）；否则沿用 `instructions`；两栏 soft divider + 统一卡片样式与标题区高度 |
+| `palette-card.tsx` | 单套方案卡片（palette / 指令 / 预算 / 复制区等）；若 `recipe.guideSteps` 有值则全宽逐框列出，卡内「加什么 / 怎么放」在 md+ 横排；其下「美学原理」全宽，色彩心理 / 空间平衡 md+ 两列并排；否则沿用 `instructions` |
 | `recipe-scene-preview.tsx` | 结果卡：草稿 `photoBlobUrl` → `/api/blob` 实拍图 + 三色示意动效圆点 |
 | `base-color-detector.tsx` | **遗留/展示向**组件（旧 studio 风）；**主线底色逻辑以 `app/create/base-colors/page.tsx` 为准** |
 | `site-header.tsx`、`hero-canvas.tsx` | 营销/视觉区域 |
