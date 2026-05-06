@@ -55,7 +55,7 @@
 | `app/page.tsx` | 落地页；主 CTA 进入 `/create/upload` |
 | `app/create/upload/page.tsx` | **Step 1**：客户端直传 Vercel Blob → `patchDraft({ photoBlobUrl })`；嵌入 `PhotoUploader` |
 | `app/create/base-colors/page.tsx` | **Step 2/3（计划 Step 3）**：自动提色、点击取色、确认 1–3 底色、写回 draft；含 hydration-safe 挂载读盘与 `imgDecodedKey` 逻辑 |
-| `app/create/intent/page.tsx` | **Step 3（实施计划 §4）**：≤140 字 + 多选氛围标签 → `draft.intentText` / `draft.intentMoodTags`；标签列表为 `lib/sample-data.ts` 的 `MOOD_TAGS`（核心 5 + 扩展）；`subscribeDraftUpdated` 同步草稿 |
+| `app/create/intent/page.tsx` | **Step 3（实施计划 §4）**：意愿输入；**不展示「全部重置」**（避免误清全局草稿回到上传；需清空可回 Step 1 上传页操作或使用浏览器清除站点数据） |
 | `app/create/results/page.tsx` | **Step 4（计划 Step 6）**：结果壳；内嵌 `PaletteShowcase`（当前仍为静态 `RECIPES`） |
 | `app/history/page.tsx` | **占位**；计划 Step 7：最近 10 条 + 恢复 draft 跳转 results |
 

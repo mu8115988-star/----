@@ -30,6 +30,7 @@ export default function IntentStepPage() {
       title="Step 3 / 意愿输入"
       prevHref="/create/base-colors"
       nextHref="/create/results"
+      hideReset
       nextGuard={() => ({
         ok: canNext,
         missing: "请写一句话或选择至少 1 个氛围标签。",
