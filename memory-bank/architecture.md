@@ -113,7 +113,7 @@
 | Step 3 底色提取与校正 | **主路径已交付**；`implementation-plan.md` §3.3 **预设色系**可后续补 |
 | Step 4 意愿（§4） | **已交付并已验收**（2026-05-06）；`/create/intent`、`MOOD_TAGS`、草稿与 Hydration 修复；生成仍待 Step 5 |
 | Step 5 生成 API + 强校验 | **已接**：`/api/generate`、`refresh-generate`（**方案 B 锚点色盘**）、`lastGenerateInputHash` / `lastRegenerateSeed`；未做整图视觉模型；质感名/差异化以「合规优先」为口径 |
-| Step 6–7 结果差异化 / 历史 | Tab/对比/再生成前端已有；复制与 Step 6 文案验收待对齐；`/history` 仍为占位 |
+| Step 6–7 结果差异化 / 历史 | Tab/对比/再生成已有；**结果卡 `guideSteps` + 指令/原理纵向布局（原理双卡 md+ 并排）已定稿**（2026-05-06，见 `progress.md`）；复制与再生成统计验收、`/history` 仍为占位 |
 
 ---
 
