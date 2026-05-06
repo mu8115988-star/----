@@ -189,22 +189,18 @@ export default function BaseColorsStepPage() {
   const candidatesRef = useRef<CandidateColor[]>([])
   const confirmedRef = useRef<BaseColor[]>([])
 
-  const [photoSrc, setPhotoSrc] = useState<string | null>(() => {
-    const d = loadDraft()
-    return d.photoBlobUrl ? blobUrlToProxyPreviewUrl(d.photoBlobUrl) : null
-  })
+  // SSR 与客户端首帧必须一致：不在 useState  initializer 中读 localStorage（服务端会得到空 draft）。
+  const [photoSrc, setPhotoSrc] = useState<string | null>(null)
   const [extractKey, setExtractKey] = useState(0)
   const [loading, setLoading] = useState(false)
   const [extractError, setExtractError] = useState<string | null>(null)
-  const [candidates, setCandidates] = useState<CandidateColor[]>(() => {
-    const d = loadDraft()
-    return ((d.baseColorCandidates ?? []) as CandidateColor[]).slice(0, 8)
-  })
-  const [confirmed, setConfirmed] = useState<BaseColor[]>(() => {
-    const d = loadDraft()
-    return d.confirmedBaseColors ?? []
-  })
+  const [candidates, setCandidates] = useState<CandidateColor[]>([])
+  const [confirmed, setConfirmed] = useState<BaseColor[]>([])
   const [imgLoaded, setImgLoaded] = useState(false)
+
+  useEffect(() => {
+    setImgLoaded(false)
+  }, [photoSrc, extractKey])
 
   useEffect(() => {
     candidatesRef.current = candidates
@@ -219,7 +215,7 @@ export default function BaseColorsStepPage() {
       const d = loadDraft()
       setConfirmed(d.confirmedBaseColors ?? [])
       setPhotoSrc(d.photoBlobUrl ? blobUrlToProxyPreviewUrl(d.photoBlobUrl) : null)
-      setCandidates((d.baseColorCandidates ?? []) as CandidateColor[])
+      setCandidates(((d.baseColorCandidates ?? []) as CandidateColor[]).slice(0, 8))
     }
     syncFromDraft()
     return subscribeDraftUpdated(syncFromDraft)
