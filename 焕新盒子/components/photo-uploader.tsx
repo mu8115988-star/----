@@ -90,32 +90,36 @@ export function PhotoUploader({ photoUrl, onChange, onUseSample, onFileSelected 
           />
         </div>
       ) : (
-        <div className="group relative overflow-hidden rounded-3xl border-2 border-primary bg-card shadow-[4px_4px_0_0_var(--primary)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={photoUrl}
-            alt="你上传的角落照片"
-            className="aspect-[4/3] w-full object-cover"
-          />
-          {/* 悬浮操作 */}
-          <div className="absolute right-4 top-4 flex gap-2">
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-full border-2 border-primary bg-card px-3 py-1.5 text-xs font-semibold text-primary shadow-[2px_2px_0_0_var(--primary)]"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              换一张
-            </button>
+        <div className="group overflow-hidden rounded-3xl border-2 border-primary bg-card shadow-[4px_4px_0_0_var(--primary)]">
+          {/* 完整展示图片（不裁切），过高时在视口内限制高度 */}
+          <div className="relative flex min-h-[200px] items-center justify-center bg-secondary/30 p-2 sm:p-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={photoUrl}
+              alt="你上传的角落照片"
+              className="max-h-[min(72vh,720px)] w-full object-contain"
+            />
+            <div className="absolute right-3 top-3 flex gap-2 sm:right-4 sm:top-4">
+              <button
+                type="button"
+                onClick={() => inputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-full border-2 border-primary bg-card px-3 py-1.5 text-xs font-semibold text-primary shadow-[2px_2px_0_0_var(--primary)]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                换一张
+              </button>
+            </div>
           </div>
 
-          {/* 底部扫描提示条 */}
-          <div className="absolute inset-x-3 bottom-3 flex items-center gap-2 rounded-full border-2 border-primary bg-mint/90 px-4 py-2 text-xs font-semibold text-primary">
-            <span className="relative flex h-2 w-2">
+          {/* 状态条放在图片区域下方，避免遮挡画面 */}
+          <div className="flex items-center gap-2 border-t-2 border-primary bg-card px-4 py-3 text-xs font-semibold text-primary">
+            <span className="relative flex h-2 w-2 shrink-0">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
             </span>
-            已识别 · 3 种不可移动底色
+            <span className="rounded-full border-2 border-primary bg-mint/90 px-3 py-1.5">
+              已识别 · 3 种不可移动底色
+            </span>
           </div>
 
           <input

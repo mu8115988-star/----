@@ -329,8 +329,8 @@ export default function BaseColorsStepPage() {
                   <div className="text-xs text-primary/60">已生成候选（可校正）</div>
                 )}
               </div>
-              <div className="relative overflow-hidden rounded-2xl border-2 border-primary bg-secondary/20 shadow-[2px_2px_0_0_var(--primary)]">
-                <div className="aspect-[4/3] w-full">
+              <div className="overflow-hidden rounded-2xl border-2 border-primary bg-secondary/30 shadow-[2px_2px_0_0_var(--primary)]">
+                <div className="relative flex min-h-[200px] items-center justify-center p-2 sm:p-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   key={imgRequestKey}
@@ -342,7 +342,7 @@ export default function BaseColorsStepPage() {
                     setImgDecodedKey(k)
                   }}
                   onError={() => setImgDecodedKey("")}
-                  className="absolute inset-0 h-full w-full object-cover"
+                  className="max-h-[min(72vh,720px)] w-auto max-w-full cursor-crosshair object-contain"
                   onClick={(e) => {
                     const img = imgRef.current
                     if (!img || !imgDecoded) return
