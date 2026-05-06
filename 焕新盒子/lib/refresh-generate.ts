@@ -91,7 +91,9 @@ function fixPalette(pl: PaletteColor[], seed: number): PaletteColor[] {
 }
 
 function numSeed(input: GenerateBody): number {
-  let s = input.regenerateSeed ?? 0
+  /** `regenerateSeed === 0` 与旧版一致；递增时再生成时用大步长拉开 palette / 预算 / 文案取值（Step 6.3） */
+  const reg = input.regenerateSeed ?? 0
+  let s = reg === 0 ? 0 : reg * 1_000_003
   for (const c of input.confirmedBaseColors) {
     const h = c.hex.replace("#", "")
     for (let i = 0; i < h.length; i++) s += h.charCodeAt(i)

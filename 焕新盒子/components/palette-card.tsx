@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { BookOpen, Lightbulb, Scale, Sparkles, Wand2 } from "lucide-react"
 import type { RefreshRecipe } from "@/lib/sample-data"
-import { CopyChip } from "./copy-chip"
+import { BulkKeywordCopyButton, CopyChip } from "./copy-chip"
 import { RecipeScenePreview } from "./recipe-scene-preview"
 import {
   Blob,
@@ -234,7 +234,7 @@ export function PaletteCard({ recipe, scenePhotoBlobUrl = null }: Props) {
         <div className="mb-5 flex items-center justify-between gap-4">
           <div>
             <h4 className="font-display text-xl text-primary">搜索钥匙</h4>
-            <p className="text-xs text-primary/60">点一下，关键词已在剪贴板</p>
+            <p className="text-xs text-primary/60">点词条复制单行；底部可一键复制该平台全部词（换行分隔）</p>
           </div>
           <span className="hidden rounded-full border-2 border-primary bg-card px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary sm:inline-block">
             一键复制
@@ -253,6 +253,11 @@ export function PaletteCard({ recipe, scenePhotoBlobUrl = null }: Props) {
               {recipe.keywords.xiaohongshu.map((kw, i) => (
                 <CopyChip key={i} label="XHS" value={kw} tone="red" />
               ))}
+              <BulkKeywordCopyButton
+                platformLabel="一键复制全部小红书词"
+                lines={recipe.keywords.xiaohongshu}
+                tone="red"
+              />
             </div>
           </div>
           <div>
@@ -266,6 +271,10 @@ export function PaletteCard({ recipe, scenePhotoBlobUrl = null }: Props) {
               {recipe.keywords.taobao.map((kw, i) => (
                 <CopyChip key={i} label="TB" value={kw} />
               ))}
+              <BulkKeywordCopyButton
+                platformLabel="一键复制全部淘宝词"
+                lines={recipe.keywords.taobao}
+              />
             </div>
           </div>
         </div>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { CreateStepShell } from "@/components/create-step-shell"
 import { PaletteShowcase } from "@/components/palette-showcase"
 import { buildGenerateInputHash } from "@/lib/generate-input-hash"
@@ -12,6 +12,8 @@ export default function ResultsStepPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [scenePhotoBlobUrl, setScenePhotoBlobUrl] = useState<string | null>(null)
+  const [regenToast, setRegenToast] = useState(false)
+  const regenPendingRef = useRef(false)
 
   const runGenerate = useCallback(async (seed: number) => {
     const d = loadDraft()
@@ -80,7 +82,19 @@ export default function ResultsStepPage() {
     runGenerate(d.lastRegenerateSeed ?? 0)
   }, [runGenerate])
 
+  useEffect(() => {
+    if (loading || !regenPendingRef.current) return
+    regenPendingRef.current = false
+    if (recipes?.length === 3 && !error) {
+      setRegenToast(true)
+      const id = window.setTimeout(() => setRegenToast(false), 3200)
+      return () => window.clearTimeout(id)
+    }
+    return undefined
+  }, [loading, recipes, error])
+
   const handleRegenerate = () => {
+    regenPendingRef.current = true
     const d = loadDraft()
     const next = (d.lastRegenerateSeed ?? 0) + 1
     patchDraft({ lastRegenerateSeed: next })
@@ -96,11 +110,20 @@ export default function ResultsStepPage() {
       nextHref={undefined}
       hideReset
     >
+      {regenToast && (
+        <div
+          className="mx-auto mb-4 max-w-6xl rounded-2xl border-2 border-primary bg-mint/90 px-4 py-3 text-center text-sm font-semibold text-primary shadow-[3px_3px_0_0_var(--primary)]"
+          role="status"
+        >
+          已换新一版方案（palette / 清单 / 文案已按种子重算）
+        </div>
+      )}
       <PaletteShowcase
         recipes={recipes}
         loading={loading}
         error={error}
         onRegenerate={handleRegenerate}
+        regenerateBusy={loading && recipes?.length === 3}
         scenePhotoBlobUrl={scenePhotoBlobUrl}
       />
     </CreateStepShell>

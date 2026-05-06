@@ -34,6 +34,14 @@
 - **`instructions`**：仍两条，供旧缓存与无 `guideSteps` 路径回退。
 - **`guide-steps-llm.ts`**：占位，未接线 LLM。
 
+## 2026-05-06 — Step 6.2–6.3：复制反馈 + 一键全部词 + 再生成体验
+
+- **`copy-text.ts` + `CopyChip`**：仅成功时短暂对勾；失败时文案 + 手动复制提示。
+- **`BulkKeywordCopyButton`**：小红书 / 淘宝 **各一键复制全部关键词**（换行分隔）。
+- **`numSeed`**：`regenerateSeed === 0` 不变；`>0` 时用 `seed × 1_000_003` 强化再生成差异。
+- **结果页**：再生成进行中禁用按钮与文案；成功后 **约 3s 横幅**「已换新一版…」。
+- **`palette-showcase`**：对比条展示 **`budget` / `budgetTotal`**。
+
 ## 2026-05-06 — Step 6.1：结果卡布局定稿（依赖 Step 5 字段）
 
 **说明**：本节仅为 **前端展示**；**`guideSteps` 的内容生成属 Step 5**。

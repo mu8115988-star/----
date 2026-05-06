@@ -17,6 +17,8 @@ type Props = {
   loading?: boolean
   error?: string | null
   onRegenerate?: () => void
+  /** 生成 / 再生成进行中时为 true，用于禁用「再生成」避免重复请求 */
+  regenerateBusy?: boolean
   /** 草稿上传图 URL，用于结果卡实拍叠色示意 */
   scenePhotoBlobUrl?: string | null
 }
@@ -26,6 +28,7 @@ export function PaletteShowcase({
   loading,
   error,
   onRegenerate,
+  regenerateBusy = false,
   scenePhotoBlobUrl = null,
 }: Props) {
   const [active, setActive] = useState<RefreshRecipe["id"]>("warm")
@@ -79,14 +82,15 @@ export function PaletteShowcase({
         </div>
       )}
 
-      {!loading && !error && recipes && recipes.length === 3 && onRegenerate && (
+      {!error && recipes && recipes.length === 3 && onRegenerate && (
         <div className="mb-8 flex justify-center">
           <button
             type="button"
+            disabled={regenerateBusy}
             onClick={onRegenerate}
-            className="rounded-full border-2 border-primary bg-card px-5 py-2 text-sm font-semibold text-primary shadow-[3px_3px_0_0_var(--primary)] hover:-translate-y-0.5"
+            className="rounded-full border-2 border-primary bg-card px-5 py-2 text-sm font-semibold text-primary shadow-[3px_3px_0_0_var(--primary)] enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            再生成一版（尽量不同）
+            {regenerateBusy ? "正在换新一版…" : "再生成一版（尽量不同）"}
           </button>
         </div>
       )}
@@ -170,6 +174,12 @@ export function PaletteShowcase({
                     <p className="mt-0.5 text-[11px] text-primary/60">
                       {r.temperature} · {r.mood}
                     </p>
+                    <p className="mt-2 font-mono text-xs font-semibold text-primary">{r.budget}</p>
+                    {r.budgetTotal != null && (
+                      <p className="mt-0.5 text-[10px] tabular-nums text-primary/55">
+                        明细合计 ￥{r.budgetTotal}
+                      </p>
+                    )}
                     {isActive && (
                       <span className="absolute right-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-card">
                         当前

@@ -168,7 +168,7 @@
 - **5.2–5.3**：`焕新盒子/lib/refresh-generate.ts` 规则生成 + `finalizeRecipe` 缩放预算；禁用词替换、白/黑名单、`fixPalette` 粗检质感名；`generateRecipesValidated` 出口前一致。
 - **客户端缓存键**：`焕新盒子/lib/generate-input-hash.ts`（当前 **`v:9`**）与 draft `lastGenerateInputHash` / `lastRegenerateSeed` 对齐；**结果页请求与展示**（含 `PaletteShowcase` 加载态）属 **Step 6**，不重复记入 Step 5。
 
-**Step 5 关闭后仍归 Step 6 / 迭代的项**：复制成功文案与失败兜底文案验收（Step 6.2）；「连续再生成 Palette 与上次不同」的**统计级**验收（Step 6.3，服务端已通过种子参与生成）；质感名词典可加强（非 Step 5 阻塞项）。
+**Step 5 关闭后仍归 Step 6 / 迭代的项**：质感名词典可加强（非阻塞）；Step 6.2–6.3 见 §6 验收状态。
 
 **配色策略补充（方案 B）**：三套方案共享**用户确认底色 RGB 平均锚点**，暖/冷/中性为**同一空间下的气质偏移**，非三套无关样板间色池；未接入整图视觉模型。
 
@@ -194,6 +194,12 @@
   - 差异化优先级：Palette > 物品 > 文案。
 - **验证测试**
   - 同一输入连续再生成 5 次，至少 4 次 Palette 与上次不同（无可选 Palette 时再落到物品变化）。
+
+**验收状态 — Step 6.1–6.3 已交付（2026-05-06）**
+
+- **6.1**：Tab + 底部三色对比条已含 **预算摘要**（`budget` + 可选 `budgetTotal`）；主卡布局见前文补充验收。
+- **6.2**：`CopyChip` 成功显示对勾、失败显示说明并提示手动复制；`BulkKeywordCopyButton` 支持 **一键复制该平台全部搜索词**（换行分隔）；`焕新盒子/lib/copy-text.ts` 统一剪贴板写入。
+- **6.3**：`regenerateSeed > 0` 时 `numSeed` 使用 **`seed × 1_000_003`** 拉开取值；结果页 **再生成** 请求中禁用按钮、成功后 **短时横幅** 提示；首次生成（`regenerateSeed === 0`）与旧行为一致。
 
 ## 7. 历史记录（/history，localStorage 10 条）
 
