@@ -22,7 +22,7 @@
 
 ## 当前架构概览（MVP · 路线 B：Next.js 多路由步骤）
 
-**应用根目录**：`焕新盒子/`（Next.js App Router + TypeScript）。仓库根下另有 `memory-bank/` 存放单一事实来源文档。
+**应用根目录**：`焕新盒子/`（Next.js App Router + TypeScript）。仓库根下另有 `memory-bank/` 存放单一事实来源文档。**部署**：推荐 **GitHub** 托管 + Vercel Import（Root Directory 指向 **`焕新盒子`**）；详见 `implementation-plan.md` §9 与 `tech-stack.md` §7。
 
 ### 核心原则
 
@@ -33,7 +33,7 @@
 ### 创建流程与数据流（简化）
 
 ```text
-/create/upload          → draft.photoBlobUrl（私有 Blob URL）
+/create/upload          → **同源** `POST /api/upload-image`（multipart）→ 服务端 `put` 至 Vercel Blob → `draft.photoBlobUrl`（避免浏览器直连 Blob）
         ↓
 /create/base-colors     → draft.baseColorCandidates, draft.confirmedBaseColors（1–3）
         ↓
@@ -54,17 +54,18 @@
 |------|------|
 | `app/layout.tsx` | 全局布局、字体与主题挂载点 |
 | `app/page.tsx` | 落地页；主 CTA 进入 `/create/upload` |
-| `app/create/upload/page.tsx` | **Step 1**：客户端直传 Vercel Blob → `patchDraft({ photoBlobUrl })`；嵌入 `PhotoUploader` |
+| `app/create/upload/page.tsx` | **Step 1**：`XMLHttpRequest` → `/api/upload-image` 代传 Blob；`patchDraft({ photoBlobUrl })`；`PhotoUploader` |
 | `app/create/base-colors/page.tsx` | **Step 2/3（计划 Step 3）**：自动提色、点击取色、确认 1–3 底色、写回 draft；含 hydration-safe 挂载读盘与 `imgDecodedKey` 逻辑 |
 | `app/create/intent/page.tsx` | **Step 3（实施计划 §4）**：意愿输入；已验收。`hideReset`。氛围标签 **`mounted` 后渲染**；`subscribeDraftUpdated`。标签数据源 `MOOD_TAGS` |
-| `app/create/results/page.tsx` | **Step 5/6 交界**：拉取/缓存生成结果；`PaletteShowcase` 接 API 数据；`hideReset` |
-| `app/history/page.tsx` | **占位**；计划 Step 7：最近 10 条 + 恢复 draft 跳转 results |
+| `app/create/results/page.tsx` | **Step 6（已关闭）**：拉取/缓存生成结果；`PaletteShowcase` 接 API 数据；再生成与横幅；`hideReset`。存档见 `step6-results-page-archive.md` |
+| `app/history/page.tsx` | **说明页**：无多快照列表与恢复；`/history` 可访问；草稿即最近一次结果（原 Step 7 **未纳入 MVP**） |
 
 ### API — `焕新盒子/app/api/`
 
 | 路径 | 作用 |
 |------|------|
-| `api/upload/route.ts` | 服务端 `put(..., { access: "private" })` 或使用客户端 upload 流程时的配合端点（以当前实现为准） |
+| `api/upload/route.ts` | 旧版 **客户端** `upload()` 拿 token 用；主路径已改 `upload-image` |
+| `api/upload-image/route.ts` | **主路径**：`multipart/form-data` → `@vercel/blob` `put`（private）；单张 ≤4MB；`nodejs` runtime |
 | `api/blob/route.ts` | 私有 Blob **代理**：`get` 流式输出图片供 `<img>` 与 `createImageBitmap` 使用 |
 | `api/generate/route.ts` | **生成**：校验 body → `generateRecipesValidated` → `GenerateApiSuccessBody`（3 套 warm/cool/neutral） |
 
@@ -92,7 +93,7 @@
 | `sample-data.ts` | 静态 `RECIPES`（兜底）、`MOOD_TAGS`、类型 `RefreshRecipe` / `BudgetLineItem` 等 |
 | `generate-input-hash.ts` | 生成输入指纹（底色 + 意愿 + `regenerateSeed`），用于跳过重复请求；契约版本字段 `v` 变更会触发重新请求（含 `guideSteps` 上线后 bump） |
 | `generate-api.ts` | **`POST /api/generate` 响应类型**（`GenerateApiSuccessBody` / `GenerateApiErrorBody`），与 Step 5 契约对齐 |
-| `refresh-generate.ts` | 服务端生成与校验：**方案 B**；**`dreamyPinkWeight`（梦幻/少女/公主 keyword，非 LLM）** 调节贴锚与点睛粉轨；辅色按套差异化；见 `intent-color-no-llm.md` |
+| `refresh-generate.ts` | 服务端生成与校验：**方案 B**；**`dreamyPinkWeight`（梦幻/少女/公主/可爱等 keyword + `playful` 标签小幅加成，非 LLM）** 调节贴锚与点睛粉轨；权重 ≥ 约 0.22 时点睛强制 **高明度浅粉带**；辅色按套差异化；见 `intent-color-no-llm.md` |
 | `guide-steps-llm.ts` | **占位**：未来 LLM 生成 `guideSteps` 的接线说明（当前未调用） |
 | `utils.ts` | `cn()` 等与 shadcn 配套的通用工具 |
 
@@ -104,6 +105,10 @@
 | `implementation-plan.md` | 分 Step 实施清单与验证测试 |
 | `tech-stack.md` | 技术选型 |
 | `intent-color-no-llm.md` | **存档**：配色不接入 LLM、仅规则迭代与 `dreamyPinkWeight` 轨说明 |
+| `step6-results-page-archive.md` | **存档**：Step 6 结果页（Tab/对比/复制/再生成）范围、文件映射、验收清单与关闭日期 |
+| `step8-e2e-archive.md` | **存档**：Step 8 **已关闭** — Playwright 轻量冒烟（`smoke.spec.ts`、排错、`turbopack.root`） |
+| `step9-deploy-archive.md` | **存档**：Step 9 Vercel 部署（Root Directory、`BLOB_READ_WRITE_TOKEN`、验收清单） |
+| `upload-server-proxy-archive.md` | **存档**：上传改为同源 `/api/upload-image` + 服务端 `put`（境内免浏览器直连 Blob） |
 | `architecture.md` | 本文件：架构 + **强制阅读习惯** |
 | `progress.md` | 按日期的里程碑与提交索引 |
 
@@ -113,11 +118,14 @@
 
 | 计划块 | 状态 |
 |--------|------|
-| Step 1–2 多路由 + draft + Blob | 已交付 |
+| Step 1–2 多路由 + draft + Blob | **已交付**；上传主路径为 **`/api/upload-image` 服务端代传**（见 **`upload-server-proxy-archive.md`**） |
 | Step 3 底色提取与校正 | **主路径已交付**；`implementation-plan.md` §3.3 **预设色系**可后续补 |
 | Step 4 意愿（§4） | **已交付并已验收**（2026-05-06）；`/create/intent`、`MOOD_TAGS`、草稿与 Hydration 修复 |
-| Step 5 生成 API + 强校验 | **已完成**（2026-05-06）：`POST /api/generate`、`refresh-generate`（方案 B + **A2/B2** + **梦幻意愿规则轨**）、`palette-color-label`（蓝/蓝紫分界）、`generate-input-hash` **v:12** 起；未做整图视觉模型 |
-| Step 6–7 结果页体验 / 历史 | Step **6.1–6.3 已交付**：对比条含预算、复制成功/失败反馈与一键复制全部词、`numSeed` 再生成扩散、再生成按钮态与横幅；**`/history` 仍占位**（Step 7） |
+| Step 5 生成 API + 强校验 | **已完成**（2026-05-06）：`POST /api/generate`、`refresh-generate`（方案 B + **A2/B2** + **梦幻意愿规则轨**）、`palette-color-label`（蓝/蓝紫分界）、`generate-input-hash` **v:13** 起；未做整图视觉模型 |
+| Step 6 结果页 | **已正式关闭（2026-05-06）**：见 **`step6-results-page-archive.md`**（Tab/对比/复制/再生成、草稿 hash 缓存策略） |
+| Step 7 多快照历史 | **未纳入当前 MVP**（已移除实现）；`/history` 仅为说明页；见 `implementation-plan.md` §7 |
+| Step 8 E2E | **已正式关闭（2026-05-07 · 轻量）**：`焕新盒子/e2e/smoke.spec.ts` + `playwright.config.ts`；非 CI 门禁；见 **`step8-e2e-archive.md`** |
+| Step 9 部署 | **文档与指引已交付（2026-05-07）**：Vercel + **`焕新盒子` 为 Root** + **`BLOB_READ_WRITE_TOKEN`**；实例 URL 由所有者在 Vercel 创建；见 **`step9-deploy-archive.md`**、`焕新盒子/.env.example` |
 
 ---
 
@@ -127,3 +135,5 @@
 2. **不要用 `useEffect` 在 `photoSrc` 变化后无条件覆盖「已加载」** — 缓存图 `onLoad` 可能早于 effect，导致加载遮罩卡死；用 **decoded key** 或与 URL 绑定的 `key`。
 3. **`object-cover` + 固定 `aspect-ratio`** 会裁切竖图；产品向预览已改为 **`object-contain` + 视口高度上限**。
 4. **`title=""` 与 Hydration**：不要给按钮等元素设**空字符串** `title`（SSR 与客户端对「空属性」序列化可能不一致）；无提示时用 `undefined` 省略属性。意愿页氛围标签在 **`mounted` 后再渲染**，避免首帧依赖与扩展干扰导致选中态不一致。
+5. **上传与网络**：**线上 Vercel** 上用户浏览器只打同源 **`/api/upload-image`**；**本地 dev** 时 `put()` 仍在本机发出，若本机访问 Blob 不稳，不代表线上失败——验收以部署环境为准（详见 **`upload-server-proxy-archive.md`**）。
+6. **E2E（Playwright）**：轻量冒烟已随 Step 8 关闭；须 **`npx playwright install chromium`**；`baseURL` 用 **localhost**；`webServer` 早退时可先手动 `npm run dev` 再 `npm run test:e2e`。`next.config.mjs` 的 **`turbopack.root`** 减轻多 lockfile 误判。详见 **`step8-e2e-archive.md`**。

@@ -21,6 +21,8 @@ type Props = {
   regenerateBusy?: boolean
   /** 草稿上传图 URL，用于结果卡实拍叠色示意 */
   scenePhotoBlobUrl?: string | null
+  /** 清空草稿并回到上传（与「再生成」区分） */
+  onStartOver?: () => void
 }
 
 export function PaletteShowcase({
@@ -30,6 +32,7 @@ export function PaletteShowcase({
   onRegenerate,
   regenerateBusy = false,
   scenePhotoBlobUrl = null,
+  onStartOver,
 }: Props) {
   const [active, setActive] = useState<RefreshRecipe["id"]>("warm")
   const hasThree = recipes?.length === 3
@@ -70,6 +73,7 @@ export function PaletteShowcase({
       {error && (
         <div className="mb-8 flex flex-col items-center gap-3 rounded-2xl border-2 border-coral bg-card px-4 py-6 text-center text-sm text-primary">
           <p>生成失败（{error}），请检查网络后重试。</p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
           {onRegenerate && (
             <button
               type="button"
@@ -79,11 +83,21 @@ export function PaletteShowcase({
               重试
             </button>
           )}
+            {onStartOver && (
+              <button
+                type="button"
+                onClick={onStartOver}
+                className="rounded-full border-2 border-primary bg-card px-4 py-2 text-sm font-semibold text-primary/80 shadow-[2px_2px_0_0_var(--primary)] hover:text-primary"
+              >
+                换一张照片重来
+              </button>
+            )}
+          </div>
         </div>
       )}
 
       {!error && recipes && recipes.length === 3 && onRegenerate && (
-        <div className="mb-8 flex justify-center">
+        <div className="mb-8 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
             disabled={regenerateBusy}
@@ -92,6 +106,16 @@ export function PaletteShowcase({
           >
             {regenerateBusy ? "正在换新一版…" : "再生成一版（尽量不同）"}
           </button>
+          {onStartOver && (
+            <button
+              type="button"
+              disabled={regenerateBusy}
+              onClick={onStartOver}
+              className="rounded-full border-2 border-dashed border-primary/70 bg-secondary/30 px-5 py-2 text-sm font-semibold text-primary/85 shadow-[2px_2px_0_0_var(--primary)] enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              换一张照片重来
+            </button>
+          )}
         </div>
       )}
 

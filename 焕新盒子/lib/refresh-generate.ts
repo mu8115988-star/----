@@ -324,13 +324,17 @@ function computeIntentPaletteBias(input: GenerateBody): IntentPaletteBias {
 
   /** 梦幻/少女/公主：加重色相偏移 + 单独权重轨（不调用 LLM） */
   let dreamyPinkWeight = 0
-  if (/粉|草莓|少女心|粉红|粉色|玫粉|蔷薇|芭比/.test(raw)) {
+  if (/粉|草莓|少女心|粉红|粉色|玫粉|蔷薇|芭比|蜜桃|樱花|腮红|奶油粉|雾粉|浅粉|粉嫩|豆沙/.test(raw)) {
     hueShift += 26
     satDelta += 0.07
     lightDelta += 0.03
     dreamyPinkWeight += 0.5
   }
-  if (/公主|梦幻|童话|芭蕾|城堡|甜系|软糯|仙气|少女风|在逃公主/.test(raw)) {
+  if (
+    /公主|梦幻|童话|芭蕾|城堡|甜系|软糯|仙气|少女风|在逃公主|可爱|软萌|甜妹|甜甜|萌萌|元气少女|少女系|萝莉|甜美|萌萌哒|甜心/.test(
+      raw,
+    )
+  ) {
     hueShift += 16
     satDelta += 0.08
     lightDelta += 0.04
@@ -339,6 +343,10 @@ function computeIntentPaletteBias(input: GenerateBody): IntentPaletteBias {
   dreamyPinkWeight = Math.min(1, dreamyPinkWeight)
   if (/童|亲子|宝贝|童趣/.test(raw)) {
     dreamyPinkWeight = Math.min(1, dreamyPinkWeight + 0.12)
+  }
+  /** 「俏皮」标签常与可爱搭配；仅标签无法命中正文 keyword 时给小幅补偿（避免单靠标签大幅染粉） */
+  if (tags.includes("playful")) {
+    dreamyPinkWeight = Math.min(1, dreamyPinkWeight + 0.1)
   }
 
   const textHue = hashIntentTextHue(raw)
@@ -489,6 +497,19 @@ function paletteAnchoredVariant(
     accHue = hueToward(accHue, pinkHub, 0.38 + bias.dreamyPinkWeight * 0.5)
     accS = Math.min(0.74, Math.max(0.3, accS + 0.1 + bias.dreamyPinkWeight * 0.16))
     accL = Math.max(0.36, Math.min(0.64, accL + 0.05 + bias.dreamyPinkWeight * 0.06))
+  }
+
+  /**
+   * 梦幻/少女意愿：点睛色强制进入 **高明度、中低饱和** 浅粉带（避免仅色相靠近却仍呈芥末/深玫红）。
+   * 阈值与 `dreamyPinkWeight` 一体：单关键词约 0.42 即可触发。
+   */
+  if (bias.dreamyPinkWeight >= 0.22) {
+    const w = bias.dreamyPinkWeight
+    const lightH = variant === "warm" ? 352 : variant === "cool" ? 336 : 344
+    const pull = Math.min(0.96, 0.58 + w * 0.32)
+    accHue = hueToward(accHue, lightH, pull)
+    accS = Math.min(0.34, Math.max(0.11, 0.16 + w * 0.12 + ((seed + variantSalt) % 5) * 0.018))
+    accL = Math.min(0.93, Math.max(0.78, 0.83 + w * 0.07 + (variantSalt % 4) * 0.022))
   }
 
   const accRgb = hslToRgb(accHue, accS, accL)

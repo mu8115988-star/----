@@ -1,5 +1,52 @@
 # progress.md
 
+## 2026-05-07 — Step 9：Vercel 部署指引存档（文档交付）
+
+- **内容**：**`memory-bank/step9-deploy-archive.md`** — Root Directory（`焕新盒子`）、`BLOB_READ_WRITE_TOKEN`、Dashboard / CLI、上线验收与隐私口径；**`焕新盒子/.env.example`**。
+- **`implementation-plan.md`** §9.1 标注「文档与指引已交付」；实际上线须在 Vercel + GitHub 由所有者点完绑定与 env。
+- **后续**：首次部署成功后可将生产域名记在本文件或存档附录。
+
+## 2026-05-07 — Step 8 **正式关闭**（Playwright 轻量冒烟）
+
+- **状态**：`implementation-plan.md` §8.1 标注关闭；**`step8-e2e-archive.md`** 写入关闭日期、验收与排错（双终端 dev、`turbopack.root`）。
+- **代码**：`焕新盒子/next.config.mjs` 增加 **`turbopack.root`**，减少 Turbopack 误判 workspace 导致 Playwright `webServer exited early`。
+- **验收**：本地 `焕新盒子/` 下 **`npm run test:e2e`** 通过（须先 `npx playwright install chromium` 若未装浏览器）。
+
+## 2026-05-06 — Step 8：Playwright **轻量**冒烟（草案）
+
+- **内容**：仅 **`e2e/smoke.spec.ts`** 一条；**无** `data-testid`、**无** generate 失败 mock；`playwright.config.ts`：`workers: 1`、`localhost`。
+- **文档**：`implementation-plan.md` §8.1 改为轻量验收；**`step8-e2e-archive.md`** 重写；`architecture.md` / `tech-stack.md` §5.3 同步。
+
+## 2026-05-06 — 文档：补充 GitHub 托管 + Vercel Git 集成（推荐）
+
+- **`implementation-plan.md`**：关键决策新增「代码托管」；§9.1 补充 GitHub、Vercel Root Directory（`焕新盒子`）。  
+- **`tech-stack.md`** §7、`architecture.md` 概览：与上文一致。
+
+## 2026-05-06 — 上传：服务端代传 Blob（同源 `/api/upload-image`）
+
+- **问题**：客户端 `upload()` 直连 Blob，境内常见 **CORS 预检失败 / 0% 卡住**。  
+- **方案**：`app/api/upload-image/route.ts` + 上传页 **XHR** → 同源接口 → **`put` private**；单张 **≤4MB**；`photo-uploader` 文案同步。  
+- **存档**：**`memory-bank/upload-server-proxy-archive.md`**；`architecture.md`（数据流、API 表、坑位）、`implementation-plan.md` §2 补充。  
+- **注意**：**线上 Vercel** 验收最准；本地 dev 仍走本机 `put()` 出网。
+
+## 2026-05-06 — Step 7 多快照历史：**已从 MVP 移除**（非暂缓未完）
+
+- **原因**：轻量化 MVP；去掉 `refresh-history.ts`、结果页写历史、导航「历史记录」。  
+- **现状**：`/history` 仅为**说明页**；最近一次方案仍在 **`draft`**（`lastResults` + hash）。**不再有**「localStorage 必做 10 条」的 MVP 义务。  
+- **文档**：`implementation-plan.md` 顶部决策 / §0.2 黄金路径 / §7 / §8 E2E / §9 隐私口径已改为与代码一致；`step6-results-page-archive.md` 后续迭代段已同步。
+
+## 2026-05-06 — Step 6 正式关闭 + 存档
+
+- **状态**：`implementation-plan.md` §6（6.1 Tab + 对比 · 6.2 复制反馈 · 6.3 再生成）**正式关闭**；实现已在先前迭代交付，本次补齐文档闭环。
+- **存档**：**`memory-bank/step6-results-page-archive.md`**（范围、文件映射、`generate-input-hash` / draft 缓存行为、人工验收清单、与 Step 7 边界）。
+- **同步**：`architecture.md`（结果页职责表述、`step6-results-page-archive.md` 索引、计划快照表拆 Step 6 / Step 7）；`implementation-plan.md`（Step 6 关闭说明、Step 5 缓存指纹 **`v:13`** 表述）。
+
+## 2026-05-06 — 少女心/可爱：浅粉点睛 + 关键词扩展（`generate-input-hash` v13）
+
+- **正文**：粉系词扩展（蜜桃/樱花/雾粉/浅粉等）；第二轨增加 **可爱、软萌、甜妹、萌萌** 等；`playful` 标签 **+0.1** `dreamyPinkWeight`（封顶 1）。  
+- **点睛**：`dreamyPinkWeight ≥ 0.22` 时再收敛到 **高明度、中低饱和** 浅粉色相带，避免第三格仍偏黄芥末。  
+- **缓存**：**`v: 13`**。
+
 ## 2026-05-06 — 色卡中文描述：修正紫/蓝分界（`palette-color-label`）
 
 - **问题**：HSL 约 **268°–298°**（如 **`#B45EDF`**）曾被标成「蓝」，实为 **蓝紫/紫**。  

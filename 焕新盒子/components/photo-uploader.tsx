@@ -58,7 +58,7 @@ export function PhotoUploader({ photoUrl, onChange, onUseSample, onFileSelected 
             <ImagePlus className="h-7 w-7 text-primary" />
           </span>
           <p className="mb-1 font-display text-xl text-primary">拖拽照片到这里</p>
-          <p className="mb-5 text-sm text-primary/60">或点击选择文件 · JPG / PNG · ≤ 8MB</p>
+          <p className="mb-5 text-sm text-primary/60">或点击选择文件 · JPG / PNG / WebP · ≤ 4MB</p>
 
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button

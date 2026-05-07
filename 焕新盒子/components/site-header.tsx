@@ -5,7 +5,6 @@ import { Menu, X } from "lucide-react"
 
 const links = [
   { label: "开始焕新", href: "/create/upload" },
-  { label: "历史记录", href: "/history" },
   { label: "创作原理", href: "#principle" },
   { label: "案例墙", href: "#gallery" },
 ]

@@ -9,7 +9,7 @@ export function buildGenerateInputHash(params: {
 }): string {
   return JSON.stringify({
     /** 生成器契约修订：变更则跳过客户端草稿缓存，重新请求 API */
-    v: 12,
+    v: 13,
     seed: params.regenerateSeed,
     colors: params.confirmedBaseColors.map((c) => ({
       name: c.name.trim(),

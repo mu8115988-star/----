@@ -152,7 +152,6 @@ export default function Page() {
               <p className="mb-3 font-display text-sm text-primary">产品</p>
               <ul className="space-y-2 text-sm text-primary/70">
                 <li><a href="/create/upload" className="hover:text-primary">开始焕新</a></li>
-                <li><a href="/history" className="hover:text-primary">历史记录</a></li>
                 <li><a href="#principle" className="hover:text-primary">创作原理</a></li>
               </ul>
             </div>

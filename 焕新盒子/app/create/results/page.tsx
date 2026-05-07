@@ -1,13 +1,15 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
 import { CreateStepShell } from "@/components/create-step-shell"
 import { PaletteShowcase } from "@/components/palette-showcase"
 import { buildGenerateInputHash } from "@/lib/generate-input-hash"
-import { loadDraft, patchDraft } from "@/lib/draft"
+import { clearDraft, loadDraft, patchDraft } from "@/lib/draft"
 import type { RefreshRecipe } from "@/lib/sample-data"
 
 export default function ResultsStepPage() {
+  const router = useRouter()
   const [recipes, setRecipes] = useState<RefreshRecipe[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -101,6 +103,18 @@ export default function ResultsStepPage() {
     runGenerate(next)
   }
 
+  const handleStartOver = useCallback(() => {
+    if (
+      !window.confirm(
+        "将清空当前草稿（照片、底色、意愿与方案），并回到上传步骤重新来过。确定吗？",
+      )
+    ) {
+      return
+    }
+    clearDraft()
+    router.replace("/create/upload")
+  }, [router])
+
   return (
     <CreateStepShell
       step="results"
@@ -125,6 +139,7 @@ export default function ResultsStepPage() {
         onRegenerate={handleRegenerate}
         regenerateBusy={loading && recipes?.length === 3}
         scenePhotoBlobUrl={scenePhotoBlobUrl}
+        onStartOver={handleStartOver}
       />
     </CreateStepShell>
   )

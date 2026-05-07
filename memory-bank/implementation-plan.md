@@ -1,7 +1,7 @@
 # implementation-plan.md（PC Web MVP · 路线 B：Next.js 多路由步骤）
 
 > 依据：`design-document.md` 与 `tech-stack.md`  
-> 目标：把现有 v0 的 Next.js 前端（`前端/`）改造成可上线的 MVP：**上传→底色校正→意愿输入→一次生成 3 套→复制→再生成→历史记录**。  
+> 目标：把现有 v0 的 Next.js 前端（`前端/`）改造成可上线的 MVP：**上传→底色校正→意愿输入→一次生成 3 套→复制→再生成**（**不含**多快照「历史记录」，见 §7）。  
 > 原则：**每一步小而具体**、**不在计划中写任何代码**、**每一步都有验证测试**、**后端强校验保证永远合规**。
 
 ## 版本关键决策（已确认，禁止实现中自行改动）
@@ -12,8 +12,8 @@
   - `/create/base-colors`
   - `/create/intent`
   - `/create/results`
-  - `/history`（历史记录独立页）
-- **图片存储**：上传后存到 **Vercel Blob 短期存储**，前端仅保存 Blob URL
+  - `/history`（**说明页**：解释草稿即最近一次结果；**不做** localStorage 多条快照恢复）
+- **图片存储**：上传后存到 **Vercel Blob 短期存储**，草稿仅保存 Blob URL；**上传走服务端代传**（`/api/upload-image`），避免浏览器直连 Blob（产品决策，见 **`memory-bank/upload-server-proxy-archive.md`**）
 - **状态保持**：跨路由与刷新依赖 **localStorage 的 draft**（不会丢）
 - **环境底色**：确认底色 **最多 3 个**，不需要墙/地/柜标签
 - **自动底色提取验收**：提取“面积占比最大的前 3 个色块”并给出初步质感命名即通过；杂乱则引导预设色系
@@ -24,7 +24,8 @@
 - **物品白名单**：桌布、床品、抱枕套、收纳盒、台灯、挂画、小地毯、花瓶、香薰、金属托盘、桌布压条、装饰画框、干花、杂志架、杯垫、桌垫
 - **物品黑名单**：墙漆、墙纸、穿孔板（需钻孔类）、实木大桌、大型绿植、地毯铺满（需挪重家具类）
 - **再生成**：每次尽量不同；差异化优先级：Palette 变化 > 物品变化 > 文案变化
-- **历史记录**：localStorage 必做，保存最近 10 条，可在 `/history` 恢复到 `/create/results`
+- **历史记录（多快照）**：**当前 MVP 不做**（轻量化）；导航与结果页无写入；最近一次方案仍在 **`draft`**（含 `lastResults`）。若产品上重新启用，再对照 §7 实现。
+- **代码托管（推荐）**：使用 **Git**；源码托管至 **GitHub**（私有仓库即可），并与 **Vercel** 做 **Git 集成**（push 默认分支触发构建部署）。**勿**将 `BLOB_READ_WRITE_TOKEN` 等密钥提交入库，仅在 Vercel / 本地环境变量配置。
 - **监控**：Sentry 后置；MVP 只要求错误可理解、可重试/回退/重置
 
 ## 0. 统一验收口径（先把“什么叫对”写清楚）
@@ -38,7 +39,7 @@
 
 ### Step 0.2 — 定义黄金路径与失败路径（必须可复现）
 - **指令**
-  - 写 1 条黄金路径：`/create/upload` → `/create/base-colors` → `/create/intent` → `/create/results` → 复制 → 再生成 → `/history` 恢复。
+  - 写 1 条黄金路径：`/create/upload` → `/create/base-colors` → `/create/intent` → `/create/results` → 复制 → 再生成（**不含** `/history` 多快照恢复；§7 未交付）。
   - 写 1 条失败路径：底色提取失败 → 预设色系继续 → 仍能生成 3 套合规结果。
 - **验证测试**
   - 逐步走读：每一步都有“进入条件”“离开条件”“失败时用户看到什么”。
@@ -47,7 +48,7 @@
 
 ### Step 1.1 — 建立多路由步骤页（先空壳）
 - **指令**
-  - 创建 4 个步骤页与 1 个历史页的路由空壳（见“路由规划”）。
+  - 创建 4 个步骤页与 `/history` **说明页**空壳（见“路由规划”；非 Step 7 多快照功能）。
   - 每个步骤页都显示：当前步骤名、上一步/下一步按钮、以及“为什么下一步现在不可用”的提示区域。
 - **验证测试**
   - 每个路由都能在浏览器直接打开，不 404。
@@ -94,6 +95,12 @@
   - Blob 上传失败时：展示明确原因（网络/大小/格式），并提供“重试”和“重新选择图片”。
 - **验证测试**
   - 断网或模拟失败一次：页面不白屏，能重试成功。
+
+**实现补充（2026-05-06）— 服务端代传**
+
+- **动机**：客户端 `@vercel/blob` 直连存储域名在内地网络易 **预检失败**，用户被迫 VPN。  
+- **做法**：`POST /api/upload-image`（multipart）→ 服务端 `put`（private）；单张 **≤4MB**；详见 **`memory-bank/upload-server-proxy-archive.md`**。  
+- **验收**：线上部署后，Network 以 **`/api/upload-image`** 成功为主路径。
 
 ## 3. 底色候选提取 + 校正（≤3）
 
@@ -166,9 +173,9 @@
 
 - **5.1**：`POST /api/generate` → **`GenerateApiSuccessBody`**（`焕新盒子/lib/generate-api.ts`）：`recipes` 长度 3，字段含 palette、`instructions`（≤2）、psychology、balance、keywords、budget 明细与合计、**`guideSteps`（规则生成）**；请求含 **`regenerateSeed`**，写入 `numSeed` 首项以驱动再生成差异化。
 - **5.2–5.3**：`焕新盒子/lib/refresh-generate.ts` 规则生成 + `finalizeRecipe` 缩放预算；禁用词替换、白/黑名单、`fixPalette` 粗检质感名；`generateRecipesValidated` 出口前一致。
-- **客户端缓存键**：`焕新盒子/lib/generate-input-hash.ts`（**`v:12`** 起含色名分段修正；`v:11` 梦幻轨等）与 draft `lastGenerateInputHash` / `lastRegenerateSeed` 对齐；**结果页请求与展示**（含 `PaletteShowcase` 加载态）属 **Step 6**，不重复记入 Step 5。
+- **客户端缓存键**：`焕新盒子/lib/generate-input-hash.ts`（**`v:13`** 起含少女心浅粉点睛轨等；`v:12` 色名分段；`v:11` 梦幻轨等）与 draft `lastGenerateInputHash` / `lastRegenerateSeed` 对齐；**结果页请求与展示**（含 `PaletteShowcase` 加载态）属 **Step 6**，不重复记入 Step 5。
 
-**Step 5 关闭后仍归 Step 6 / 迭代的项**：质感名词典可加强（非阻塞）；Step 6.2–6.3 见 §6 验收状态。
+**Step 5 关闭后仍可迭代的项**：质感名词典可加强（非阻塞）。**Step 6 已正式关闭**（见 §6 存档）；同类体验微调可归补丁 PR，不必 reopen Step 6。
 
 **配色策略补充（方案 B）**：三套方案共享**用户确认底色 RGB 平均锚点**，暖/冷/中性为**同一空间下的气质偏移**，非三套无关样板间色池；未接入整图视觉模型。
 
@@ -195,13 +202,17 @@
 - **验证测试**
   - 同一输入连续再生成 5 次，至少 4 次 Palette 与上次不同（无可选 Palette 时再落到物品变化）。
 
-**验收状态 — Step 6.1–6.3 已交付（2026-05-06）**
+**验收状态 — Step 6.1–6.3 已交付并于 2026-05-06 正式关闭**
 
 - **6.1**：Tab + 底部三色对比条已含 **预算摘要**（`budget` + 可选 `budgetTotal`）；主卡布局见前文补充验收。
 - **6.2**：`CopyChip` 成功显示对勾、失败显示说明并提示手动复制；`BulkKeywordCopyButton` 支持 **一键复制该平台全部搜索词**（换行分隔）；`焕新盒子/lib/copy-text.ts` 统一剪贴板写入。
 - **6.3**：`regenerateSeed > 0` 时 `numSeed` 使用 **`seed × 1_000_003`** 拉开取值；结果页 **再生成** 请求中禁用按钮、成功后 **短时横幅** 提示；首次生成（`regenerateSeed === 0`）与旧行为一致。
 
-## 7. 历史记录（/history，localStorage 10 条）
+**存档**：实现范围、文件映射与验收清单见 **`memory-bank/step6-results-page-archive.md`**。除非 PRD 对结果页交互有新硬需求，后续不在此 Step 下 reopen。
+
+## 7. 历史记录（多快照，localStorage 10 条）— **当前 MVP 不包含**
+
+> **产品决策（轻量化 MVP）**：已从 MVP **移除**（非「暂时没写完」）：无 `refresh-history`、无列表恢复；`/history` 仅为说明。最近一次生成仍在 **`draft.lastResults`**。下列指令保留 **若未来重新立项 Step 7** 时对照。
 
 ### Step 7.1 — 写入历史记录（只存必要信息）
 - **指令**
@@ -218,18 +229,36 @@
 
 ## 8. 质量保障（最小但有效）
 
-### Step 8.1 — E2E 测试覆盖黄金路径 + 失败路径
-- **指令**
-  - 用 Playwright 覆盖：上传→底色→意愿→生成→复制→再生成→history 恢复。
-  - 补 1 条失败路径：底色提取失败→预设色系→生成成功。
-- **验证测试**
-  - 本地连续跑 3 次都通过，且无明显偶发失败。
+### Step 8.1 — E2E（轻量冒烟）
+- **指令（理想态）**
+  - Playwright 覆盖：上传→底色→意愿→生成→复制→再生成（多快照 history **不在** MVP 范围内时可不测）。
+  - 失败路径：底色提取失败→预设色系→生成成功（依赖 §3.3 **预设色系**，当前 **未做**）。
+- **验证测试（轻量落地）**
+  - **单条** 冒烟：`焕新盒子/e2e/smoke.spec.ts`（示例图闭环 + 复制入口 + 再生成横幅）。
+  - **不**作为合并门禁；以本地 **`npm run test:e2e`** 或人工黄金路径验收。
+
+**验收状态 — Step 8.1 已正式关闭（2026-05-07 · 轻量版）**
+
+- **交付**：`e2e/smoke.spec.ts`、`playwright.config.ts`、`npm run test:e2e`；无 `data-testid`、无失败路径自动化；**本地冒烟已通过**。
+- **运行**：`焕新盒子/` → `npx playwright install chromium`（首次）→ `npm run test:e2e`；须 **`localhost`**；若 Playwright 拉起 dev 异常，可先手动 `npm run dev` 再跑测试（见存档）。
+- **工程**：`next.config.mjs` 配置 **`turbopack.root`**，减轻多 lockfile / 用户目录误判导致的 dev 早退。
+
+**存档**：**`memory-bank/step8-e2e-archive.md`**。除非 PRD 要求加重 E2E 门禁，不在 Step 8 下 reopen。
 
 ## 9. 部署（Vercel）
 
 ### Step 9.1 — 部署到 Vercel：前端 + Route Handlers + Blob
 - **指令**
-  - 部署 Next.js 到 Vercel；配置 Blob 所需环境变量；确保 HTTPS 下剪贴板可用。
-  - 明确隐私口径：图片短期存储；history 仅在浏览器 localStorage。
+  - **GitHub（推荐）**：在 GitHub 创建仓库（可与本仓库 `vibecoding` 一致或仅子目录策略由你定），推送包含 **`焕新盒子/`** 的代码；在 Vercel **Import Git Repository** 绑定该仓库，并将 **Root Directory** 设为 **`焕新盒子`**（当前 Next 应用在该子目录）。亦可仅用 Vercel CLI 部署，但 GitHub + 自动部署更利于迭代。
+  - 部署 Next.js 到 Vercel；配置 Blob 所需环境变量（`BLOB_READ_WRITE_TOKEN` 等）；确保 HTTPS 下剪贴板可用。
+  - 明确隐私口径：图片短期存储；**草稿**在浏览器 localStorage（当前 **无** 独立 history 队列）。
 - **验证测试**
   - 线上走一遍黄金路径；上传后刷新仍可继续；复制可用。
+
+**验收状态 — Step 9.1 文档与仓库指引已交付（2026-05-07）**
+
+- **仓库内**：**`memory-bank/step9-deploy-archive.md`**（控制台/CLI 清单、环境变量、验收与排错）；**`焕新盒子/.env.example`**（`BLOB_READ_WRITE_TOKEN` 说明）。
+- **须所有者在本机/云平台完成**：GitHub 推送、Vercel Import、**Root Directory = `焕新盒子`**、配置 **`BLOB_READ_WRITE_TOKEN`**、首次 **Deploy** — 完成后即为他人可访问的 **HTTPS 链接**（详见存档 §2–§5）。
+- **线上实例 URL** 以 Vercel 项目为准；写入 `progress.md` 可在首次上线后记一笔生产域名。
+
+**存档**：**`memory-bank/step9-deploy-archive.md`**。

@@ -22,14 +22,14 @@ export default function HistoryPage() {
     <main className="mx-auto max-w-3xl px-6 py-10 md:px-12">
       <div className="mb-6">
         <p className="text-xs uppercase tracking-[0.25em] text-primary/60">history</p>
-        <h1 className="mt-2 font-display text-3xl text-primary">历史记录（占位）</h1>
+        <h1 className="mt-2 font-display text-3xl text-primary">历史记录</h1>
         <p className="mt-2 text-sm text-primary/60">
-          第 1 步这里只做占位页。第 7 步会实现 localStorage 保存 10 条记录与“一键恢复到结果页”。
+          当前 MVP 为轻量化版本，不提供多快照历史；最近一次生成仍保存在本机草稿（结果页刷新可见）。后续如需「多条记录 / 一键恢复」再接回。
         </p>
       </div>
 
       <div className="rounded-2xl border-2 border-primary bg-card p-6 shadow-[4px_4px_0_0_var(--primary)]">
-        <p className="text-sm text-primary/70">当前 draft 概览：{draftSummary || "（加载中）"}</p>
+        <p className="text-sm text-primary/70">当前草稿概览：{draftSummary || "（加载中）"}</p>
       </div>
 
       <div className="mt-6">
@@ -40,4 +40,3 @@ export default function HistoryPage() {
     </main>
   )
 }
-

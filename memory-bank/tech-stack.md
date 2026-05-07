@@ -118,9 +118,8 @@ MVP 推荐：
 - **Vercel Analytics**：基础 PV/性能（TTFB、INP）即可满足 MVP。
 
 ### 5.3 测试
-- **Playwright（E2E）**：覆盖关键路径：
-  - 上传图片 → 进入校正 → 吸管取色 → 提交意愿 → 生成成功 → 复制关键词 → 再生成
-- **PC 端补充点**（建议至少覆盖 1 条）：窗口尺寸变化（响应式断点）、键盘可达性（Tab/Enter 触发复制）。
+- **Playwright（Step 8 已关闭 · 轻量冒烟）**：`焕新盒子/e2e/smoke.spec.ts`，`npm run test:e2e`；首次 `npx playwright install chromium`。单 worker、无 testid、**非 CI 门禁**；验收与排错见 **`step8-e2e-archive.md`**。
+- **PC 端补充点**（建议后续加）：窗口尺寸变化（响应式断点）、键盘可达性（Tab/Enter 触发复制）。
 - **单元测试（可选）**：对规则引擎与校验器做最小覆盖（温区、预算、禁用词、insights≤2）。
 
 ## 6. 项目结构建议（Next.js App Router）
@@ -134,8 +133,11 @@ MVP 推荐：
 - `src/lib/storage/`：localStorage 缓存封装
 
 ## 7. 部署（Vercel）
-- **运行时**：默认 Node.js Serverless Functions（`/api/generate`）即可；不建议 MVP 一上来用 Edge（调试成本更高）。
-- **环境变量**：MVP 无大模型时可为空；预留：`LLM_PROVIDER`、`LLM_API_KEY`、`SENTRY_DSN`。
+- **逐步清单与排错**：**`memory-bank/step9-deploy-archive.md`**；本地变量范本：**`焕新盒子/.env.example`**。
+- **代码托管（推荐）**：**GitHub** 存放源码（私有即可）；Vercel **连接 GitHub 仓库**后，**push** 即可触发构建部署。密钥（如 **`BLOB_READ_WRITE_TOKEN`**）只放在 Vercel Project → Environment Variables，**不要**写进仓库。
+- **Monorepo**：若仓库根目录不是 Next 应用本身，在 Vercel 设置 **Root Directory** 指向实际应用目录（例如本仓库中的 **`焕新盒子`**）。
+- **运行时**：默认 Node.js Serverless Functions（`/api/generate`、`/api/upload-image` 等）即可；不建议 MVP 一上来用 Edge（调试成本更高）。
+- **环境变量**：Blob 上线必备 **`BLOB_READ_WRITE_TOKEN`**；预留：`LLM_PROVIDER`、`LLM_API_KEY`、`SENTRY_DSN`。
 
 ## 8. 从规则引擎平滑升级到大模型（不推翻架构）
 当接入 LLM 时：

@@ -76,15 +76,10 @@ export function CreateStepShell({
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-10 md:px-12">
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <p className="text-xs uppercase tracking-[0.25em] text-primary/60">create</p>
-          <h1 className="mt-2 font-display text-3xl text-primary">{title}</h1>
-          <p className="mt-2 text-sm text-primary/60">{description ?? DEFAULT_SHELL_DESCRIPTION}</p>
-        </div>
-        <Link href="/history" className="text-sm underline text-primary/70 hover:text-primary">
-          历史记录
-        </Link>
+      <div className="mb-6">
+        <p className="text-xs uppercase tracking-[0.25em] text-primary/60">create</p>
+        <h1 className="mt-2 font-display text-3xl text-primary">{title}</h1>
+        <p className="mt-2 text-sm text-primary/60">{description ?? DEFAULT_SHELL_DESCRIPTION}</p>
       </div>
 
       {!selfGuard.ok && (
