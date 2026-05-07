@@ -133,6 +133,7 @@ MVP 推荐：
 - `src/lib/storage/`：localStorage 缓存封装
 
 ## 7. 部署（Vercel）
+- **MVP 已闭环（2026-05-07）**：索引 **`memory-bank/mvp-complete-archive.md`**（生产验收、境内访问提示）。
 - **逐步清单与排错**：**`memory-bank/step9-deploy-archive.md`**；本地变量范本：**`焕新盒子/.env.example`**。
 - **代码托管（推荐）**：**GitHub** 存放源码（私有即可）；Vercel **连接 GitHub 仓库**后，**push** 即可触发构建部署。密钥（如 **`BLOB_READ_WRITE_TOKEN`**）只放在 Vercel Project → Environment Variables，**不要**写进仓库。
 - **Monorepo**：若仓库根目录不是 Next 应用本身，在 Vercel 设置 **Root Directory** 指向实际应用目录（例如本仓库中的 **`焕新盒子`**）。

@@ -1,5 +1,11 @@
 # progress.md
 
+## 2026-05-07 — **MVP 全案收尾** + Step 9 正式关闭
+
+- **结论**：`implementation-plan.md` 路线 B（Step 1–6、8、9）视为 **交付闭环**；**`mvp-complete-archive.md`** 为全案索引；Step 9 见 **`step9-deploy-archive.md`** §8。
+- **线上**：Vercel 生产 **Visit 验收通过**；生产域名以 **Project → Domains** 为准（勿将密钥写入仓库）。
+- **GitHub**：若本地仍有未推送提交（含文档与 `pnpm-lock` 移除），需 **Push** 后远程与 Vercel 自动部署一致。
+
 ## 2026-05-07 — Step 9：Vercel 部署指引存档（文档交付）
 
 - **内容**：**`memory-bank/step9-deploy-archive.md`** — Root Directory（`焕新盒子`）、`BLOB_READ_WRITE_TOKEN`、Dashboard / CLI、上线验收与隐私口径；**`焕新盒子/.env.example`**。

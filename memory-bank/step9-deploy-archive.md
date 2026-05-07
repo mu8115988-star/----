@@ -82,4 +82,12 @@ vercel --prod     # 生产部署
 | 仅本机能开 | 仍在使用 `localhost`；需使用 Vercel 提供的 **https 域名**。 |
 | **`pnpm install` exited with 1** | 仓库内 **`pnpm-lock.yaml`** 与 Vercel 默认 pnpm 版本易冲突。本项目 **仅保留 `package-lock.json`**（已移除 `pnpm-lock.yaml`），由 Vercel 使用 **npm** 安装；推送后再 **Redeploy**。 |
 
-**Step 9 文档交付完成后**：除非更换托管商或域名策略，不在 Step 9 下重复展开；具体绑定以 Vercel/Git 为准。
+---
+
+## 8. 正式关闭（2026-05-07）
+
+- **生产验收**：线上 **上传 → 生成 → 复制** 已通过；**`BLOB_READ_WRITE_TOKEN`** 已在项目 Environment 中配置并 **Redeploy** 生效。  
+- **已知**：境内访问 `*.vercel.app` 可能不稳定，属网络环境而**非**部署配置错误。  
+- **全案索引**：**`memory-bank/mvp-complete-archive.md`**。
+
+**Step 9 文档与上线闭环已完成**：除非更换托管商或域名策略，不在 Step 9 下重复展开；具体绑定以 Vercel/Git 为准。

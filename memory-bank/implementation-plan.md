@@ -255,10 +255,16 @@
 - **验证测试**
   - 线上走一遍黄金路径；上传后刷新仍可继续；复制可用。
 
-**验收状态 — Step 9.1 文档与仓库指引已交付（2026-05-07）**
+**验收状态 — Step 9.1 已正式关闭（2026-05-07）**
 
-- **仓库内**：**`memory-bank/step9-deploy-archive.md`**（控制台/CLI 清单、环境变量、验收与排错）；**`焕新盒子/.env.example`**（`BLOB_READ_WRITE_TOKEN` 说明）。
-- **须所有者在本机/云平台完成**：GitHub 推送、Vercel Import、**Root Directory = `焕新盒子`**、配置 **`BLOB_READ_WRITE_TOKEN`**、首次 **Deploy** — 完成后即为他人可访问的 **HTTPS 链接**（详见存档 §2–§5）。
-- **线上实例 URL** 以 Vercel 项目为准；写入 `progress.md` 可在首次上线后记一笔生产域名。
+- **仓库内**：**`memory-bank/step9-deploy-archive.md`**；**`焕新盒子/.env.example`**；移除 **`pnpm-lock.yaml`** 以利 Vercel **npm** 构建（commit `fix(deploy): remove pnpm-lock.yaml…`）。
+- **线上**：GitHub + Vercel Import；**Root Directory = `焕新盒子`**；**`BLOB_READ_WRITE_TOKEN`**；生产 **HTTPS** **Visit 黄金路径已通过**（所有者确认）。
+- **存档**：**`memory-bank/step9-deploy-archive.md`**。除非更换托管商，Step 9 下不再 reopen。
 
-**存档**：**`memory-bank/step9-deploy-archive.md`**。
+---
+
+## MVP 实施闭环（路线 B）
+
+**状态**：**已于 2026-05-07 收尾**。Step 1–6、8、9 按当前文档交付；**Step 7** 未纳入；§3.3 预设色系等为可选后续。
+
+**全案存档**：**`memory-bank/mvp-complete-archive.md`**。

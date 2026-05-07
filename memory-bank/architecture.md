@@ -107,7 +107,8 @@
 | `intent-color-no-llm.md` | **存档**：配色不接入 LLM、仅规则迭代与 `dreamyPinkWeight` 轨说明 |
 | `step6-results-page-archive.md` | **存档**：Step 6 结果页（Tab/对比/复制/再生成）范围、文件映射、验收清单与关闭日期 |
 | `step8-e2e-archive.md` | **存档**：Step 8 **已关闭** — Playwright 轻量冒烟（`smoke.spec.ts`、排错、`turbopack.root`） |
-| `step9-deploy-archive.md` | **存档**：Step 9 Vercel 部署（Root Directory、`BLOB_READ_WRITE_TOKEN`、验收清单） |
+| `step9-deploy-archive.md` | **存档**：Step 9 Vercel 部署（**已关闭**）、Root Directory、`BLOB_READ_WRITE_TOKEN`、验收与 §8 关闭说明 |
+| `mvp-complete-archive.md` | **存档**：路线 B **MVP 全案收尾**（Step 1–6·8·9、已知缺口、境内访问备注） |
 | `upload-server-proxy-archive.md` | **存档**：上传改为同源 `/api/upload-image` + 服务端 `put`（境内免浏览器直连 Blob） |
 | `architecture.md` | 本文件：架构 + **强制阅读习惯** |
 | `progress.md` | 按日期的里程碑与提交索引 |
@@ -125,7 +126,8 @@
 | Step 6 结果页 | **已正式关闭（2026-05-06）**：见 **`step6-results-page-archive.md`**（Tab/对比/复制/再生成、草稿 hash 缓存策略） |
 | Step 7 多快照历史 | **未纳入当前 MVP**（已移除实现）；`/history` 仅为说明页；见 `implementation-plan.md` §7 |
 | Step 8 E2E | **已正式关闭（2026-05-07 · 轻量）**：`焕新盒子/e2e/smoke.spec.ts` + `playwright.config.ts`；非 CI 门禁；见 **`step8-e2e-archive.md`** |
-| Step 9 部署 | **文档与指引已交付（2026-05-07）**：Vercel + **`焕新盒子` 为 Root** + **`BLOB_READ_WRITE_TOKEN`**；实例 URL 由所有者在 Vercel 创建；见 **`step9-deploy-archive.md`**、`焕新盒子/.env.example` |
+| Step 9 部署 | **已正式关闭（2026-05-07）**：Vercel 生产验收通过；**`焕新盒子` Root** + **`BLOB_READ_WRITE_TOKEN`**；见 **`step9-deploy-archive.md`**、**`mvp-complete-archive.md`** |
+| **MVP 全案** | **已收尾（2026-05-07）**：索引 **`mvp-complete-archive.md`**；Step 7 未纳入；§3.3 预设色系等为可选后续 |
 
 ---
 
