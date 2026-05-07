@@ -80,5 +80,6 @@ vercel --prod     # 生产部署
 | Build 找不到 `package.json` | Root Directory 未设为 **`焕新盒子`**。 |
 | 上传 500 / `missing_blob_token` | 未配置 **`BLOB_READ_WRITE_TOKEN`** 或环境未应用到 Production。 |
 | 仅本机能开 | 仍在使用 `localhost`；需使用 Vercel 提供的 **https 域名**。 |
+| **`pnpm install` exited with 1** | 仓库内 **`pnpm-lock.yaml`** 与 Vercel 默认 pnpm 版本易冲突。本项目 **仅保留 `package-lock.json`**（已移除 `pnpm-lock.yaml`），由 Vercel 使用 **npm** 安装；推送后再 **Redeploy**。 |
 
 **Step 9 文档交付完成后**：除非更换托管商或域名策略，不在 Step 9 下重复展开；具体绑定以 Vercel/Git 为准。
